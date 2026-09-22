@@ -102,6 +102,32 @@ appears automatically. Administrators are always allowed (and their checkbox is
 disabled) so access can't be locked out; untick other roles to disable them for
 testing.
 
+### WPBS Discounts and Coupons access
+
+WP Booking System requires `manage_options` on its **Discounts** and **Coupons**
+screens. Its user-restrictions module (WPBS → Settings → General → *User Role
+Permissions*) relaxes that for calendars, bookings, reporting, forms and the
+dashboard, but it was never wired to those two screens, so they stay
+administrator-only however WPBS is configured.
+
+`class-wpbs-capabilities.php` closes the gap for the **manager** role, through
+WPBS's own capability filters — no changes to the plugin. A manager sees the WP
+Booking System menu with Discounts and Coupons in it and nothing else, since
+WordPress tests every other submenu against its own capability. Administrators
+are unaffected, and the grant lowers the requirement to `read` rather than
+handing out `manage_options`.
+
+The role list is deliberately its own, not the **Access** list above: discounts
+and coupons are money, and being admitted to work enquiries and bookings is a
+wider grant than should carry pricing rights with it. Widen or move it with the
+`meh_wpbs_discounts_roles` filter (or edit `WpbsCapabilities::ROLES`);
+`meh_wpbs_discounts_access` has the last word on an individual request.
+
+WPBS's discount and coupon write handlers verify a nonce and no capability at
+all, so page visibility is otherwise the only thing between a user and deleting
+every discount. The same class guards each `wpbs_action_*` mutation ahead of
+WPBS's handler, so the manager role governs the writes as well as the view.
+
 ### Bookings settings
 
 On **Settings → Enquiry Hub → Bookings**:
@@ -146,6 +172,7 @@ marthrown-enquiry-hub/
 │   ├── class-rest-bookings.php      # REST: bookings (WPBS list view)
 │   ├── class-admin-page.php         # menu (links to /bookings) + app enqueue
 │   ├── class-wpbs-banner.php        # back-link bar on WP Booking System pages
+│   ├── class-wpbs-capabilities.php  # opens WPBS Discounts/Coupons to managers
 │   └── class-frontend-bookings.php  # /bookings route hosting the React app
 ├── src/                             # React source (built by wp-scripts)
 │   ├── index.js  index.scss  api.js  App.js

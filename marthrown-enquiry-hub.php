@@ -216,6 +216,7 @@ function meh_require_includes() {
 		'class-settings.php',
 		'class-admin-page.php',
 		'class-wpbs-banner.php',
+		'class-wpbs-capabilities.php',
 		'class-frontend-bookings.php',
 	);
 
@@ -347,6 +348,7 @@ function meh_bootstrap() {
 	\MarthrownEnquiryHub\ExportEnquiries::init();
 	\MarthrownEnquiryHub\AdminPage::init();
 	\MarthrownEnquiryHub\WpbsBanner::init();
+	\MarthrownEnquiryHub\WpbsCapabilities::init();
 	\MarthrownEnquiryHub\FrontendBookings::init();
 
 	if ( ! meh_is_fluentcrm_pro_active() ) {
