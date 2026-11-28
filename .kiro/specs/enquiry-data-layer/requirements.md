@@ -289,8 +289,11 @@ These points were confirmed with the product owner and are treated as fixed inpu
 11. THE Enquiry_API SHALL return the total matching Enquiry count and total page count as response headers.
 12. WHEN two or more filter parameters are supplied, THE Enquiry_API SHALL return only Enquiries satisfying every supplied filter.
 13. WHEN two requests supply filter parameter sets that hold the same parameter names and the same parameter values in any order, THE Enquiry_API SHALL return the same set of Enquiries in the same order for both requests (confluence property).
-14. THE Enquiry_API SHALL return Enquiries ordered by `created_at`, most recent first, when no sort parameter is supplied.
+14. THE Enquiry_API SHALL return Enquiries ordered by `created_at`, most recent first, when no sort parameter is supplied, subject to criterion 16.
 15. WHEN a `hide_test` parameter is supplied with a true value, THE Enquiry_API SHALL exclude Enquiries whose `is_test` value is true.
+16. WHEN no sort parameter is supplied and the `status` parameter is absent or `all`, THE Enquiry_API SHALL return every Enquiry holding `new` before every Enquiry holding any other status, each group ordered by `created_at`, most recent first, with a deterministic tie-break, so that no Enquiry appears on two pages or on none. The hub's Overview list and the enquiry CSV export use the same order. *(Added 28 Nov 2026: new enquiries sit at the top until they are actioned.)*
+17. WHEN an `orderby` or `order` parameter is supplied, or the `status` parameter names a single status, THE Enquiry_API SHALL apply no `new`-first ordering and SHALL order as criterion 14 describes or as the supplied sort parameters direct.
+18. THE Enquiry_API SHALL return, alongside the list, `new_total`: the number of stored Enquiries holding `new` under no filter, and THE Enquiry_Hub SHALL show that number on the navigation item that leads to the enquiry list whenever it is above zero, and SHALL make the `new` tab's count stand out while it is above zero.
 
 ### Requirement 13: Single Enquiry View
 

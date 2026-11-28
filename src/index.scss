@@ -339,6 +339,42 @@
 		background: #fbfbff;
 		color: #097464;
 	}
+
+	/* A count of work still waiting — the New enquiries tab. White on a deep
+	   rust is 8.7:1, AAA at this size, and it reads the same on the white tab
+	   and on the green active one. */
+	.count.is-attention,
+	&.is-active .count.is-attention {
+		background: #8a2a0a;
+		color: #fff;
+		font-weight: 600;
+	}
+}
+
+/* The nav's "3 new enquiries" badge: same colours as the attention count,
+   8.7:1. Its own line under the label, so a long count never squeezes it. */
+.meh-nav-badge {
+	display: block;
+	width: fit-content;
+	margin-top: 4px;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #8a2a0a;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.6;
+}
+
+/* A row still waiting for someone — a new enquiry. A pale cream with the
+   table's dark text is 14:1, and the rust bar on the left marks it without
+   relying on the tint alone. */
+.meh-table tbody tr.is-new > td {
+	background: #fff8e5;
+}
+
+.meh-table tbody tr.is-new > td:first-child {
+	box-shadow: inset 4px 0 0 #8a2a0a;
 }
 
 /* --- Bookings Manager (WPBS-style) --- */

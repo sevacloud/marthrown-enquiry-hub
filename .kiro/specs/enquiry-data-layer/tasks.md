@@ -6,7 +6,7 @@ Implementation proceeds from the bottom of the stack upward: test tooling, then 
 
 All PHP lives in `c:\git-pers\marthrown-enquiry-hub\includes\` as `class-*.php` files declaring static classes in the `\MarthrownEnquiryHub` namespace, matching the existing plugin convention. Tests live under `tests/` and are excluded from the SFTP deploy.
 
-The design defines 43 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
+The design defines 45 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
 
 ## Tasks
 
@@ -575,10 +575,28 @@ The design defines 43 correctness properties. Each one gets its own property-bas
 - [x] 19. Final checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 21. Pin new enquiries to the top of the list (added 28 Nov 2026)
+  - [x] 21.1 Order `new` enquiries first in the unsorted "all" view
+    - `EnquiryQuery`: add the `pin_new` flag to `normalise()` (explicit value wins; otherwise true unless `orderby` or `order` was supplied), `pins_new()`, and the leading `CASE WHEN e.status = 'new'` key in `order()`, keeping the `id` tie-break
+    - `RestEnquiries::list_args()`: drop the `default` on `orderby` and `order`, so an absent sort reaches the builder as absent
+    - The CSV export reads through `EnquiryStore::query()` and so follows the same order
+    - _Requirements: 12.14, 12.16, 12.17_
+  - [x] 21.2 Count new enquiries for the navigation
+    - `EnquiryStore::count_status()`, and `new_total` on the `GET /enquiries` response
+    - `EnquiryManager` reports `new_total` up; `App` shows "N new enquiries" on the Overview nav item; the New tab's count and `new` rows stand out (AAA contrast)
+    - _Requirements: 12.18_
+  - [x] 21.3 Write property test for new-first ordering and paging
+    - **Property 44: New enquiries lead the "all" view and page cleanly**
+    - **Validates: Requirements 12.16, 12.17, 12.18**
+  - [x] 21.4 Write property test for when the pin applies
+    - **Property 45: The new-enquiry pin applies exactly in the unsorted "all" view**
+    - **Validates: Requirements 12.16, 12.17**
+  - [x] 21.5 Update Property 30's reference order for the pin, and add Jest tests for the badge, the tab count and the row highlight
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
-- The 43 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
+- The 45 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
 - Every property test carries the `Feature: enquiry-data-layer, Property N: …` tag comment and runs at least 100 iterations
 - Pure-logic property tests run without WordPress; store, intake, CRM and REST properties run against the wp-env database with the in-memory fakes
 - Checkpoints sit after each layer so a failing property is caught before the next layer builds on it

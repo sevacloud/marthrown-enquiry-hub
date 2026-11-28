@@ -1102,6 +1102,28 @@ class EnquiryStore {
 	}
 
 	/**
+	 * How many enquiries hold one status, under no filter at all.
+	 *
+	 * Feeds the count badge on the hub's navigation (Requirement 12.18), which
+	 * has to say how many enquiries are waiting whatever the list on screen is
+	 * filtered to. One indexed `COUNT(*)`, so it is cheap enough to answer on
+	 * every poll of the list.
+	 *
+	 * @param string $status Status to count.
+	 * @return int
+	 */
+	public static function count_status( $status ) {
+		global $wpdb;
+
+		$table = Schema::table( 'enquiries' );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE status = %s", (string) $status ) );
+
+		return (int) $count;
+	}
+
+	/**
 	 * Other enquiries sharing an email address (Requirement 13.3).
 	 *
 	 * A summary rather than whole enquiries: what the single-enquiry view shows

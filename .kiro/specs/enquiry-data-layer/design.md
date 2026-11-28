@@ -298,8 +298,11 @@ class EnquiryQuery {
      */
     public static function build( array $args ): array;
     public static function normalise( array $args ): array;   // defaults, per_page cap, canonical key order
+    public static function pins_new( array $args ): bool;     // true in the unsorted "all" view
 }
 ```
+
+**New enquiries first** (Requirements 12.16, 12.17). `normalise()` carries a `pin_new` flag: an explicit `pin_new` wins, otherwise it is true unless the raw arguments supplied an `orderby` or `order`. It is decided from the raw set because normalisation fills in the default sort, after which a chosen `created_at desc` and an absent one look the same; carrying the decision in the normalised set keeps `normalise()` idempotent. When `pins_new()` holds — `pin_new` and `status = all` — `order()` prepends one key, `CASE WHEN e.status = 'new' THEN 0 ELSE 1 END ASC`, ahead of the usual `created_at` and `id` keys. One total order, so paging walks it without gaps or repeats. For this to work the list route declares no `default` for `orderby` and `order`: an absent sort has to reach the builder as absent.
 
 `normalise()` sorts and canonicalises the argument set, which is what makes two differently-ordered parameter sets produce identical SQL. Every value goes into `bindings` for `$wpdb->prepare()`; no submitted value is concatenated into SQL. A lone `date_from` or `date_to` produces no Candidate Date Range join and adds a warning naming the missing parameter. When both are present the join tests **overlap**, not containment — `d.end_date >= date_from AND d.start_date <= date_to` — so a range that begins before the window and ends inside it matches, which is the answer someone scanning a month of the diary wants.
 
@@ -618,7 +621,7 @@ Namespace `marthrown-enquiry-hub/v1`. Every route in the table below uses `Auth:
 
 | Method + route | Purpose | Extra guard |
 | --- | --- | --- |
-| `GET /enquiries` | Paginated, filtered list with per-status counts; `X-WP-Total` / `X-WP-TotalPages` headers | — |
+| `GET /enquiries` | Paginated, filtered list with per-status counts and `new_total`; `new` enquiries first in the unsorted "all" view; `X-WP-Total` / `X-WP-TotalPages` headers | — |
 | `GET /enquiries/{id}` | Single enquiry: fields, Candidate Date Ranges, terms, notes, history, `crm_sync_state`, `booking_id`, CRM URL, allowed transitions, same-email siblings | — |
 | `POST /enquiries` | Manual enquiry creation from the hub; Manual Validation Profile; 201 with the created enquiry, 400 naming every failing field | — |
 | `PATCH /enquiries/{id}` | Correct stored field values, Candidate Date Ranges and multi-selects; partial body; 200 with the updated enquiry, 400 naming every failing field | `guard_writable()`: 404 unknown, 409 when closed |
@@ -649,6 +652,8 @@ The two new routes take `Auth::rest_permission` like every other route in the na
 
 - *Manual creation.* A "New enquiry" control in `EnquiryManager`'s toolbar opens the form empty and its submit control `POST`s to `/enquiries`. `first_name`, `last_name`, `email` and the ideal Candidate Date Range are marked required in the form; `phone`, `total_guests`, `message`, `event_type` and `site_exclusivity` are marked optional and are omitted from the request body when left blank, which is what the Manual Validation Profile expects.
 - *Editing.* An "Edit" control in `EnquiryDetail` opens the same form pre-filled from the displayed enquiry's stored values, and its submit control `PATCH`es to `/enquiries/{id}`. The edit form is hidden entirely for an enquiry holding `closed`, so the 409 is a backstop rather than the normal way a user discovers the rule. It submits only the fields the user actually altered, which keeps the request a genuine partial update.
+
+**New enquiries stand out** (Requirement 12.18). `EnquiryManager` passes the list's `new_total` up to `App`, which shows it on the Overview nav item as a badge reading "3 new enquiries" — the Overview is where the enquiry list lives. The New tab's count is filled (white on `#8a2a0a`, 8.7:1) while it is above zero, and rows holding `new` carry an `is-new` class: a cream tint (`#fff8e5`, 14:1 with the table text) and a rust bar on the left edge, so the marking never relies on colour alone. `HubTable` gained a `rowClassName` prop and an `attention` flag on tabs for this.
 
 Both modes render per-field errors from the 400 response's `errors` map against the fields it names, so a multi-field validation failure is reported in one pass rather than one field at a time. The form never renders or submits `status`, `source`, `is_test`, `booking_id` or the payload snapshot.
 
@@ -777,6 +782,7 @@ All names are `{$wpdb->prefix}meh_…`; with the default `wp_` prefix the longes
                "event_type": ["wedding"], "site_exclusivity": ["whole_site"],
                "is_test": false } ],
   "counts": { "all": 37, "new": 9, "contacted": 8, "quoted": 4, "converted": 8, "lost": 5, "closed": 3 },
+  "new_total": 9,           // every `new` enquiry, under no filter — the nav badge
   "warnings": []            // e.g. ["date_to missing"]
 }
 // headers: X-WP-Total, X-WP-TotalPages
@@ -1127,9 +1133,21 @@ And *for any* sequence of manual enquiry creation requests, of any length, holdi
 
 **Validates: Requirements 19.18**
 
+### Property 44: New enquiries lead the "all" view and page cleanly
+
+*For any* population of enquiries and *any* page size, walking every page of the list route with no sort parameter and no single-status filter returns each enquiry exactly once, every enquiry holding `new` before every other, each group by `created_at` descending with a deterministic tie-break; a single-status request and a request supplying `orderby`/`order` return the plain `created_at` order; and `new_total` equals the number of stored enquiries holding `new`.
+
+**Validates: Requirements 12.16, 12.17, 12.18**
+
+### Property 45: The new-enquiry pin applies exactly in the unsorted "all" view
+
+*For any* argument set, `EnquiryQuery::order()` leads with the `new` pin exactly when the status normalises to `all` and either `pin_new` is true or, absent `pin_new`, neither `orderby` nor `order` was supplied; the pin is one extra leading key and the rest of the order is unchanged, ending in the `id` tie-break; and the decision survives normalising the normalised set again.
+
+**Validates: Requirements 12.16, 12.17**
+
 ### Coverage check against the amended requirements
 
-Every acceptance criterion in the amended requirements document is either carried by one of the 43 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
+Every acceptance criterion in the amended requirements document is either carried by one of the 45 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
 
 The webhook-intake criteria land as before: 2.1–2.6 and 2.13 in Property 6; 2.10 in Property 8; 2.11 in Property 9; 2.7, 2.8, 2.9 and 2.12 in the unit and settings tests; 4.1, 5.7 and 5.8 in Property 13; 4.6 and 4.7 in Property 15; 4.8 in the route-registration tests; 16.8 in Property 6; 16.10, 16.11, 16.12, 16.14 and 16.15 in Property 7, with the `hash_equals` half of 16.10 and the Settings warning half of 16.15 in the unit tests; 16.9 in Property 37 and in the route-registration tests; 16.13 in the settings tests.
 

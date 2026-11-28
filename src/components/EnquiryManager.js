@@ -64,6 +64,9 @@ const TABS = [
 	...STATUSES.map( ( status ) => ( {
 		key: status.value,
 		label: status.label,
+		// New enquiries are work nobody has picked up yet, so the New tab's
+		// count stands out while it is above zero.
+		attention: 'new' === status.value,
 	} ) ),
 ];
 
@@ -103,6 +106,7 @@ export default function EnquiryManager( {
 	selection = null,
 	onSelect,
 	onDirtyChange,
+	onNewTotal,
 } ) {
 	const heading = title || __( 'Event Enquiries', 'marthrown-enquiry-hub' );
 
@@ -146,6 +150,19 @@ export default function EnquiryManager( {
 	const items = data && data.items ? data.items : [];
 	const counts = data && data.counts ? data.counts : {};
 	const warnings = data && data.warnings ? data.warnings : [];
+
+	// How many enquiries are still `new`, whatever this list is filtered to —
+	// the server counts it under no filter — passed up for the nav badge.
+	const newTotal =
+		data && Number.isFinite( Number( data.newTotal ) )
+			? Number( data.newTotal )
+			: null;
+
+	useEffect( () => {
+		if ( onNewTotal && null !== newTotal ) {
+			onNewTotal( newTotal );
+		}
+	}, [ newTotal, onNewTotal ] );
 	const selectedRow =
 		items.find( ( row ) => Number( row.id ) === selectedId ) || null;
 
@@ -318,6 +335,7 @@ export default function EnquiryManager( {
 					renderCell={ ( row, column ) =>
 						renderEnquiryCell( row, column, openEnquiry )
 					}
+					rowClassName={ enquiryRowClass }
 					loading={ loading && ! data }
 					error={ error }
 					errorText={ __(
@@ -490,4 +508,15 @@ function warningKey( warning ) {
  */
 function warningText( warning ) {
 	return WARNINGS[ warningKey( warning ) ] || warningKey( warning );
+}
+
+/**
+ * The class a list row carries: `is-new` for an enquiry nobody has actioned
+ * yet, so it stands out from the rows below it.
+ *
+ * @param {Object} row Enquiry list row.
+ * @return {string} Class name, or an empty string.
+ */
+export function enquiryRowClass( row ) {
+	return row && 'new' === row.status ? 'is-new' : '';
 }

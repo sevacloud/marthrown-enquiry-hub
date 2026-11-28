@@ -674,8 +674,13 @@ class EnquiryStoreOperationsTest extends WP_UnitTestCase {
 
 		$page = EnquiryStore::query( array( 'per_page' => 2 ) );
 
-		// Requirement 12.14: most recent first.
-		$this->assertSame( array( $third, $second ), wp_list_pluck( $page['items'], 'id' ) );
+		// Requirement 12.16: the `new` enquiry leads although it is the oldest,
+		// then the rest most recent first (Requirement 12.14).
+		$this->assertSame( array( $first, $third ), wp_list_pluck( $page['items'], 'id' ) );
+
+		// Requirement 12.17: an explicit sort drops the pin.
+		$sorted = EnquiryStore::query( array( 'per_page' => 2, 'orderby' => 'created_at' ) );
+		$this->assertSame( array( $third, $second ), wp_list_pluck( $sorted['items'], 'id' ) );
 
 		// Requirement 12.11: the total counts every match, not the page.
 		$this->assertSame( 3, $page['total'] );

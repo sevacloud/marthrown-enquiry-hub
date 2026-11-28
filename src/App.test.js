@@ -558,3 +558,53 @@ describe( 'App unsaved-note guard', () => {
 		expect( window.confirm ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
+
+describe( 'App new-enquiry badge', () => {
+	it( 'shows how many enquiries are new on the Overview nav item', async () => {
+		apiFetch.mockImplementation(
+			respondWith( {
+				...HANDLERS,
+				'GET enquiries': () => ( { ...LIST, new_total: 3 } ),
+			} )
+		);
+
+		render( <App /> );
+
+		await waitFor( () =>
+			expect( screen.getByText( '3 new enquiries' ) ).toBeTruthy()
+		);
+
+		const badge = screen.getByText( '3 new enquiries' );
+
+		expect( badge.className ).toBe( 'meh-nav-badge' );
+		expect( badge.closest( 'button' ).textContent ).toContain( 'Overview' );
+	} );
+
+	it( 'uses the singular for one and shows nothing for none', async () => {
+		let total = 1;
+
+		apiFetch.mockImplementation(
+			respondWith( {
+				...HANDLERS,
+				'GET enquiries': () => ( { ...LIST, new_total: total } ),
+			} )
+		);
+
+		const { container } = render( <App /> );
+
+		await waitFor( () =>
+			expect( screen.getByText( '1 new enquiry' ) ).toBeTruthy()
+		);
+
+		total = 0;
+		// The enquiry list's own Refresh — the first one on the page; the
+		// bookings list below it has one too.
+		fireEvent.click(
+			screen.getAllByRole( 'button', { name: 'Refresh' } )[ 0 ]
+		);
+
+		await waitFor( () =>
+			expect( container.querySelector( '.meh-nav-badge' ) ).toBeNull()
+		);
+	} );
+} );

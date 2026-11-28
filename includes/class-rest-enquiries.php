@@ -520,15 +520,17 @@ class RestEnquiries {
 				'sanitize_callback' => array( __CLASS__, 'sanitize_bool' ),
 			),
 			'orderby'   => array(
-				'description'       => 'Sort column. Defaults to `created_at`.',
+				// No `default`: an absent sort has to stay absent, because that is
+				// what leaves `new` enquiries pinned to the top of the "all" view
+				// (Requirements 12.16, 12.17). EnquiryQuery::normalise() supplies
+				// the `created_at` default itself.
+				'description'       => 'Sort column. Defaults to `created_at`. Supplying it turns off the pinning of new enquiries.',
 				'type'              => 'string',
-				'default'           => 'created_at',
 				'sanitize_callback' => 'sanitize_key',
 			),
 			'order'     => array(
-				'description'       => 'Sort direction. Defaults to `desc`.',
+				'description'       => 'Sort direction. Defaults to `desc`. Supplying it turns off the pinning of new enquiries.',
 				'type'              => 'string',
-				'default'           => 'desc',
 				'sanitize_callback' => 'sanitize_key',
 			),
 			'page'      => array(
@@ -570,6 +572,11 @@ class RestEnquiries {
 			array(
 				'items'       => self::present_many( (array) $result['items'] ),
 				'counts'      => (array) $result['counts'],
+				// Every enquiry still waiting to be actioned, under no filter at
+				// all, for the badge on the navigation (Requirement 12.18). The
+				// `counts.new` beside it answers a different question: how many
+				// the New tab would show under the filters in force.
+				'new_total'   => EnquiryStore::count_status( EnquiryQuery::STATUS_PINNED ),
 				'warnings'    => array_values( (array) $result['warnings'] ),
 				'total'       => (int) $result['total'],
 				'total_pages' => (int) $result['total_pages'],

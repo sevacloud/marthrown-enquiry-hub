@@ -39,7 +39,7 @@
  * component only tracks whether the drawer is open, so there is no viewport
  * measurement here to fall out of step with the breakpoint.
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { useState, useEffect, useCallback, useRef } from '@wordpress/element';
 import EnquiryManager from './components/EnquiryManager';
 import BookingsManager from './components/BookingsManager';
@@ -66,6 +66,11 @@ export default function App() {
 	} ) );
 	const [ noteDirty, setNoteDirty ] = useState( false );
 	const [ navOpen, setNavOpen ] = useState( false );
+
+	// How many enquiries are still `new`, reported by the enquiry list each time
+	// it polls, for the badge on the Overview nav item (Requirement 12.18). The
+	// Overview is where the enquiry list lives, so that is the item it marks.
+	const [ newEnquiries, setNewEnquiries ] = useState( 0 );
 	const data = window.mehData || {};
 	const view = route.view;
 
@@ -271,6 +276,21 @@ export default function App() {
 									onClick={ () => go( item.key ) }
 								>
 									{ item.label }
+									{ 'overview' === item.key &&
+										newEnquiries > 0 && (
+											<NavBadge
+												text={ sprintf(
+													/* translators: %d: number of new enquiries */
+													_n(
+														'%d new enquiry',
+														'%d new enquiries',
+														newEnquiries,
+														'marthrown-enquiry-hub'
+													),
+													newEnquiries
+												) }
+											/>
+										) }
 								</button>
 							</li>
 						) ) }
@@ -380,6 +400,7 @@ export default function App() {
 									} }
 									onSelect={ onSelect }
 									onDirtyChange={ setNoteDirty }
+									onNewTotal={ setNewEnquiries }
 								/>
 							</div>
 							<div className="meh-section">
@@ -397,4 +418,19 @@ export default function App() {
 			</div>
 		</div>
 	);
+}
+
+/**
+ * A count of work waiting, shown on a nav item.
+ *
+ * The visible text is the whole sentence ("3 new enquiries"), so the badge
+ * reads the same to a screen reader as it does on screen, and nothing depends
+ * on the colour alone.
+ *
+ * @param {Object} props
+ * @param {string} props.text What is waiting, with its number.
+ * @return {JSX.Element} The badge.
+ */
+export function NavBadge( { text } ) {
+	return <span className="meh-nav-badge">{ text }</span>;
 }
