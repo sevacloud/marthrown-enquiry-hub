@@ -75,6 +75,13 @@ class SchemaFactsTest extends WP_UnitTestCase {
 
 		global $wpdb;
 
+		// Real tables, not the test case's temporary ones: `Schema::install()`
+		// confirms each table through `SHOW TABLES`, which cannot see a
+		// temporary table, so with these filters in place every install here
+		// reported failure. The other schema tests already do this.
+		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+
 		require_once MEH_INCLUDES_DIR . 'class-log.php';
 		require_once MEH_INCLUDES_DIR . 'class-schema.php';
 

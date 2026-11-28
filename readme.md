@@ -1,94 +1,123 @@
 # Marthrown Enquiry Hub
 
-A WordPress plugin that gives the Marthrown management team a single place to
-manage **WP Booking System** bookings and event **enquiries**. FluentCRM Pro is
-the source of record for enquiries.
+A WordPress plugin that gives the Marthrown management team one place to manage
+event **enquiries** (weddings, parties, festivals) from first contact to a
+confirmed booking, and to see every **WP Booking System** (WPBS) booking.
+
+The plugin owns its enquiry data. **FluentCRM Pro holds the contact only** — the
+person, their list membership, tags and email — never the enquiry's workflow.
+Accommodation (yurts, cottages, camping and so on) is booked by guests through
+WPBS's own forms; the hub only displays those bookings.
+
+The full behaviour is specified in `.kiro/specs/enquiry-data-layer/`
+(`requirements.md`, `design.md`, `tasks.md`). This readme is the overview.
 
 ## What it does
 
-- **Bookings** — recreates the WP Booking System "Booking Manager" list view,
-  reading bookings live via WPBS's own API (native Pending/Accepted/Trash
-  statuses). Booking *management* (calendar, editing) stays inside WP Booking
-  System.
-- **Event enquiries** — read from **FluentCRM**, which is the source of record.
-  A website form (e.g. Kadence Forms) adds the contact to the **Event Enquiries**
-  list and applies the **Event Enquiry** tag; the hub lists those contacts. The
-  plugin does not hook the form itself and no longer polls email.
-- **Respond & manage** — the team triages enquiries through a workflow status
-  (new → replied → quoted → converted / closed) stored on the FluentCRM contact,
-  and reviews bookings alongside them.
+- **Enquiry Store** — enquiries live in the plugin's own `{prefix}meh_` tables:
+  the enquiry, its one to three candidate date ranges, its event types and site
+  exclusivity choices, notes, a history trail and rejected intake attempts. One
+  person (one FluentCRM contact) can have many enquiries.
+- **Intake** — the website enquiry form posts a webhook to a REST endpoint,
+  authenticated by a shared secret, with duplicate detection and rate limiting.
+  Staff can also add an enquiry by hand (a phone call or direct email) and
+  correct it afterwards.
+- **Lifecycle** — `new` → `contacted` → `quoted` → `converted` or `lost` →
+  `closed`. It only moves forward. A daily job closes `converted` and `lost`
+  enquiries after 7 days; closed enquiries are read-only and can be re-raised as
+  a copy. Notes, history and CSV export throughout.
+- **New enquiries first** — in the All view, `new` enquiries sit at the top
+  (newest first) until someone actions them, and the nav shows how many there
+  are.
+- **Date clash warnings** — an enquiry warns when its dates overlap an accepted
+  or pending booking on the calendars chosen in Settings (default: Full Site and
+  Top Site) or another enquiry still in progress. It only warns; nothing is
+  blocked.
+- **Enquiry to booking** — `BookingCreator` creates an accepted WPBS booking on
+  a chosen calendar and date range, blocks the days, links it to the enquiry and
+  moves the enquiry to `converted`. It sends no email and takes no payment. The
+  hub then shows the booking with an **Open booking in WPBS** button, where
+  staff add the price and payment by hand. The hub stores no price or payment
+  data.
+- **Bookings** — read live from WPBS (`wpbs_get_bookings()`), never copied:
+  period tabs (All, Current, Upcoming, Past), status tabs (Pending, Accepted,
+  Trash), search, filters, CSV export and a month calendar overview.
+- **Booking acknowledgement** — WPBS auto-accepts accommodation bookings, so
+  its Pending status cannot say what is new. Bookings nobody has acknowledged
+  sit at the top, highlighted, with an **Acknowledge** button. The fact is kept
+  in the plugin's own `meh_booking_ack` table; nothing is written to WPBS.
+- **Manager access to WPBS Discounts and Coupons** (see below).
 
 ## Requirements
 
 - WordPress 6.0+
-- PHP 7.4+
-- **FluentCRM Pro** (Fluent Campaign Pro) installed and active — the plugin
-  disables itself with an admin notice if this dependency is missing.
+- PHP 7.4+ (keep code 7.4-compatible)
+- **WP Booking System** for bookings and conversion.
+- **FluentCRM Pro** for contact linkage. Optional at runtime: without it the
+  hub still receives, stores and manages enquiries, shows an admin notice, and
+  links contacts once FluentCRM Pro is active again.
 
 ## Architecture
 
-PHP is a pure REST API layer; the UI is a React app built with
-`@wordpress/scripts` (using WordPress core's bundled `wp-element`,
-`@wordpress/components`, and `@wordpress/api-fetch` — no separate React ship).
+PHP is a REST API layer; the UI is a React app built with `@wordpress/scripts`
+(using WordPress core's bundled `wp-element`, `@wordpress/components` and
+`@wordpress/api-fetch`). It runs at the front-end route `/bookings`, behind the
+site's login, and polls every 60 seconds.
 
-- **Enquiries** live in FluentCRM. The hub reads contacts in the configured
-  Event Enquiries list / Event Enquiry tag and updates a workflow status on them.
-  Nothing is written into FluentCRM by this plugin except that status.
-- **Bookings** are NOT copied into FluentCRM. They are read live via WPBS's
-  `wpbs_get_bookings()` API and presented in a list view that mirrors the WP
-  Booking System Booking Manager.
+- **Enquiries** live in the Enquiry Store. The `Schema` class creates and
+  upgrades the tables on load (deployment is an SFTP mirror, so activation never
+  re-runs), with a stored schema version and migrations that never drop data.
+- **Contacts** are upserted into FluentCRM by `ContactLinker`. If FluentCRM
+  fails, the enquiry is kept and marked `pending` for a retry.
+- **Bookings** are read through WPBS's own API. The plugin writes to WPBS only
+  through that API, and only when staff convert an enquiry.
+- **Hosting** is IONOS shared hosting, where loopback HTTP requests are blocked;
+  the plugin uses direct PHP calls rather than `wp_remote_*` to its own site.
 
 ### REST API (`marthrown-enquiry-hub/v1`)
 
-| Method + route                        | Purpose                                        |
-| ------------------------------------- | ---------------------------------------------- |
-| `GET /enquiries`                      | FluentCRM enquiries, filterable by status/date/search, with counts |
-| `POST /enquiries/{id}/status`         | Set workflow status (new/replied/quoted/converted/closed) |
-| `GET /bookings?status=…&s=&from=&to=&hide_past=` | Booking list, paginated, with status counts |
-| `GET /bookings/calendar?month=YYYY-MM` | Site-wide month overview (cached): bookings + placeholders |
-| `GET /calendars`                      | Calendar list for the pickers |
+| Method + route | Purpose |
+| --- | --- |
+| `POST /intake` | Webhook from the website form. Authenticated by the Intake Secret, not a user |
+| `GET /enquiries` | Paginated, filtered list with per-status counts and `new_total`; `new` first in the unsorted All view; `has_clash` per row |
+| `POST /enquiries` | Create an enquiry by hand |
+| `GET /enquiries/{id}` | One enquiry with dates, terms, notes, history, siblings, allowed transitions, `clashes`, `booking_url` |
+| `PATCH /enquiries/{id}` | Correct stored values |
+| `POST /enquiries/{id}/status` | Move it forward in the lifecycle |
+| `POST /enquiries/{id}/notes` | Add a note |
+| `POST /enquiries/{id}/duplicate` | Re-raise a closed enquiry as a new one |
+| `POST /enquiries/{id}/convert` | Create the WPBS booking |
+| `POST /enquiries/{id}/retry-crm` | Retry contact linkage |
+| `GET /enquiries/rejections` | Rejected intake attempts |
+| `POST /enquiries/migration` | One-off import of enquiries held as FluentCRM contacts (administrators) |
+| `DELETE /enquiries/test-records` | Delete staging test enquiries (administrators) |
+| `GET /bookings` | Booking list with status and period counts, `counts.unacknowledged`, and `acknowledged` per row |
+| `POST /bookings/{id}/acknowledge` | Mark a booking as seen (idempotent) |
+| `GET /bookings/calendar?month=YYYY-MM` | Site-wide month overview (cached) |
+| `GET /calendars` | Calendar list for the pickers |
 
-CSV export is a separate nonce-protected `admin-post.php` action
-(`meh_export_bookings`) that streams the file, honouring the current filters.
+CSV exports are nonce-protected `admin-post.php` actions (`meh_export_bookings`,
+`meh_export_enquiries`) that honour the current filters.
 
-Auth is via the WP REST nonce (`X-WP-Nonce`), same-origin. `permission_callback`
-allows the `administrator`, `manager`, and `operations` roles (see `Auth`).
+Every route except `/intake` uses `Auth::rest_permission` and the WordPress REST
+nonce (`X-WP-Nonce`). Access is for the roles ticked in Settings → Access
+(`administrator`, `manager` and `operations` by default; administrators always).
 
 ### Bookings Manager
 
-The bookings view recreates the WP Booking System "Booking Manager" list view.
-Bookings are read live via WPBS's own `wpbs_get_bookings()` API — never copied
-into FluentCRM — and use WPBS's native statuses:
+The bookings view mirrors the WP Booking System "Booking Manager" list. Bookings
+are read live via `wpbs_get_bookings()` and use WPBS's native statuses:
 
-- Period tabs: **All bookings / Current / Upcoming / Past** with live counts.
-  Current = today falls within start–end; Upcoming = starts after today;
-  Past = ended before today.
-- Status tabs: **All / Pending / Accepted / Trash** with live counts.
+- One tab strip: **All / Current / Upcoming / Past** (by date) and **Pending /
+  Accepted / Trash** (by WPBS status), with live counts.
 - Filters: free-text search, start/end date range, and "hide past bookings".
-  Period, status and filters combine, and the CSV export honours all of them.
-- Columns: ID, Calendar, Guest, Start date, End date, Stay length, Status, and a
-  **View** link that opens the booking in WP Booking System.
+  The CSV export honours all of them.
+- Columns: ID (coloured by calendar), Calendar, Guest, Start date, End date,
+  Stay length, Status, and actions: **Acknowledge** on a new booking and
+  **View**, which opens it in WPBS.
+- **Add booking** opens WPBS's native add-booking screen for a chosen calendar.
 
-- **Export CSV** streams the currently-filtered bookings.
-- **Add booking** — pick a calendar and open WP Booking System's native
-  add-booking screen.
-- **Convert to…** — bookings on the configured *Event Enquiry* calendar (where
-  website enquiries land) get a Convert control. Choosing a target calendar
-  (e.g. Top Site / Full Site) **programmatically creates a real booking** on it
-  (`wpbs_insert_booking`), copying the enquiry's dates and form fields, and
-  blocks those dates via the target calendar's "booked" legend
-  (`wpbs_insert_event`). New bookings are created as `accepted`; both bookings
-  are cross-referenced (`meh_converted_from` / `meh_converted_to`). WPBS side
-  effects (emails, payments, pricing, inventory) are intentionally not
-  triggered.
-
-Per-booking editing happens in WP Booking System (the **View** link); **Add
-booking** opens its native add-booking screen. A site-wide **Calendar** overview
-is on the side nav, with booking bars coloured by each calendar's WPBS legend
-colour, and **placeholders** (manual, non-booking day markers) drawn as dashed
-striped bars labelled with their legend item.
-
-The top panel is **Event enquiries**, read from FluentCRM (see Enquiry intake).
+Conversion starts from the enquiry, not from this list.
 
 ### Settings
 
@@ -134,8 +163,8 @@ On **Settings → Enquiry Hub → Bookings**:
 
 - **Guest name field** / **Guest email field** — the booking-form field label
   (or field ID) to read the guest name/email from (falls back to heuristics).
-- **Event Enquiry calendar** — identifies which calendar holds website
-  enquiries, enabling the Convert action on its bookings.
+- **Calendars checked for clashes** — the calendars an enquiry's dates are
+  checked against. Until saved, the calendars named "Full Site" and "Top Site".
 
 ### Calendar overview
 
@@ -162,26 +191,35 @@ Layout is a side nav: **Overview** (New enquiries + Bookings Manager) and
 
 ```
 marthrown-enquiry-hub/
-├── marthrown-enquiry-hub.php        # bootstrap, dependency check, activation
+├── marthrown-enquiry-hub.php        # bootstrap, includes, activation, schema upgrade on load
 ├── includes/
-│   ├── class-auth.php               # shared role/permission checks
+│   ├── class-schema.php             # owns every meh_ table; versioned, non-destructive upgrades
+│   ├── class-enquiry-store.php      # enquiry persistence
+│   ├── class-enquiry-query.php      # pure filter-to-SQL for the list (new-first ordering)
+│   ├── class-intake-endpoint.php    # POST /intake, secret check
+│   ├── class-intake-handler.php     # webhook guards (duplicates, rate limit)
+│   ├── class-enquiry-creator.php    # the one creation path (webhook and manual)
+│   ├── class-enquiry-editor.php     # corrections
+│   ├── class-enquiry-validator.php  # field rules, two profiles
+│   ├── class-lifecycle.php          # forward-only transitions
+│   ├── class-auto-close-job.php     # daily close of settled enquiries
+│   ├── class-contact-linker.php     # FluentCRM contact upsert (contacts only)
+│   ├── class-booking-creator.php    # enquiry → WPBS booking
+│   ├── class-booking-ack.php        # booking acknowledgement (meh_booking_ack)
+│   ├── class-clash-detector.php     # date clash warnings
 │   ├── class-source-wpbs.php        # WPBS list-view reader + shared helpers
 │   ├── class-calendar-reader.php    # month overview + placeholders (cached)
-│   ├── class-settings.php           # settings screen (enquiries/bookings/access)
-│   ├── class-rest-enquiries.php     # REST: enquiries (FluentCRM list + tag)
-│   ├── class-rest-bookings.php      # REST: bookings (WPBS list view)
-│   ├── class-admin-page.php         # menu (links to /bookings) + app enqueue
-│   ├── class-wpbs-banner.php        # back-link bar on WP Booking System pages
+│   ├── class-rest-enquiries.php     # REST: enquiries
+│   ├── class-rest-bookings.php      # REST: bookings, acknowledge, calendars
+│   ├── class-settings.php           # settings screen
 │   ├── class-wpbs-capabilities.php  # opens WPBS Discounts/Coupons to managers
-│   └── class-frontend-bookings.php  # /bookings route hosting the React app
+│   ├── class-frontend-bookings.php  # /bookings route hosting the React app
+│   └── …                            # auth, clock, log, history, notes, exports, migration
 ├── src/                             # React source (built by wp-scripts)
-│   ├── index.js  index.scss  api.js  App.js
-│   ├── hooks/usePolling.js
-│   └── components/         # EnquiryManager, BookingsManager, …
 ├── build/                           # compiled bundle (CI only, git-ignored)
-├── assets/                          # frontend.css, admin.css (banner)
-├── package.json
-└── readme.md
+├── assets/                          # frontend.css, admin.css
+├── tests/                           # PHPUnit (pure + wordpress suites), fakes, generators
+└── .kiro/specs/enquiry-data-layer/  # requirements, design, tasks
 ```
 
 ## Build
@@ -363,7 +401,7 @@ SHOW DATABASES LIKE 'meh\_tests\_%';
 
 ### Property-based testing
 
-The design defines 43 correctness properties, each with its own test task in the
+The design defines 49 correctness properties, each with its own test task in the
 implementation plan. `tests/Generators.php` holds the shared Eris generators —
 valid enquiries, Candidate Date Range lists of one to three ranges, term sets of 0 to 20, values at
 exactly their stored capacity, `total_guests` boundaries of 1 and 10000, and an
@@ -396,21 +434,22 @@ that property.
 
 ## Enquiry intake
 
-The plugin does **not** capture enquiries itself — the website form does, and the
-hub reads the result. Point your Kadence Form (or Fluent Forms) at FluentCRM so a
-submission:
+The website enquiry form (Kadence Forms) sends a **webhook** to
+`/wp-json/marthrown-enquiry-hub/v1/intake` on submit. The endpoint checks the
+Intake Secret, maps the payload's fields by label (or by the mappings in
+**Settings → Enquiry Hub → Intake**), validates them, applies duplicate
+detection (same email and dates within 15 minutes) and a per-email rate limit,
+then creates the enquiry and links the contact in FluentCRM. Anything refused is
+kept in the rejections log, so a real enquiry can always be found and recreated.
+The form's own stored entries remain the backstop if a webhook never arrives.
 
-1. creates/updates the contact, and
-2. adds it to the **Event Enquiries** list and applies the **Event Enquiry** tag.
+The nine webhook fields are `first_name`, `last_name`, `email`, `phone`,
+`total_guests`, `date_ranges` (one to three, the first being the ideal dates),
+`event_type`, `site_exclusivity` and `message`. A hand-made enquiry needs only
+the name, email and ideal dates.
 
-The hub then lists those contacts. Configure which list/tag to read on
-**Settings → Enquiry Hub → Enquiries**; if nothing is saved, the plugin
-auto-detects them by those names. When both a list and a tag are set, a contact
-must match both to appear.
-
-There is **no cron and no email polling** — enquiries are read live from
-FluentCRM and bookings live from WP Booking System. Legacy cron events from the
-email-polling era are cleared on activation/deactivation.
+The only cron event is the daily auto-close. There is no email polling; legacy
+cron events from earlier versions are cleared on activation and deactivation.
 
 ### Intake secret transport
 
@@ -458,13 +497,21 @@ Action needs two things and no secret:
 
 The Intake Secret itself is set once in Settings and never appears on the form.
 
-### Enquiry workflow status
+> **Check on staging.** The header transport relies on the form's webhook being a
+> loopback request from the site to itself, and IONOS shared hosting is known to
+> block loopback HTTP requests. If submissions do not arrive (the sign-off
+> checklist's first intake test will show it), that is the first thing to
+> investigate.
 
-Status is stored per contact via `SubscriberMeta`
-(`object_type = 'custom_field'`, key `meh_enquiry_status`), so it never clashes
-with FluentCRM's own subscribed/unsubscribed status:
+### Enquiry lifecycle
 
-`new` → `replied` → `quoted` → `converted` / `closed`
+`new` → `contacted` → `quoted` → `converted` / `lost` → `closed`
+
+Status lives on the enquiry in the Enquiry Store, never in FluentCRM. The
+lifecycle only moves forward, and the API offers each enquiry only the moves
+allowed from where it is. `converted` and `lost` close themselves after 7 days
+(filter `meh_auto_close_days`). A closed enquiry cannot be edited; re-raise it to
+continue with a copy.
 
 ## Deployment
 
@@ -475,8 +522,9 @@ access and no shell.
 
 - Pushes to the **`develop`** branch deploy to the **`marthrown-enquiry-hub-staging`**
   folder on the WordPress site.
-- Merging to **`main`** (manual action only) deploys to the live
-  **`marthrown-enquiry-hub`** folder for pre-release testing.
+- Merging to **`main`** (a manual action, behind the `production`
+  environment's approval) deploys to the live **`marthrown-enquiry-hub`**
+  folder.
 
 Repo/dev files are skipped via `.lftp_ignore`. Checkout uses `fetch-depth: 0`
 so `restoreMTime` can set file times from git history and avoid re-uploading
@@ -553,11 +601,18 @@ rewrite rules at all, and the query var still works: `/?meh_bookings=1`.
 ## Staging test records
 
 The staging copy deploys to `marthrown-enquiry-hub-staging/` on the same
-WordPress site as production. To keep test data separable, any FluentCRM record
-created while running in staging is:
+WordPress site as production. To keep test data separable, while running in
+staging:
 
-- given a `TEST_` name prefix (configurable via the `MEH_TEST_PREFIX` constant), and
-- tagged with `test-record` for one-click bulk removal in FluentCRM before go-live.
+- every enquiry is stored with `is_test` set and badged **Test** in the hub
+  (a **Hide test records** toggle filters them out), and an administrator can
+  delete them all through `DELETE /enquiries/test-records`;
+- every FluentCRM contact created is given a `TEST_` name prefix (the
+  `MEH_TEST_PREFIX` constant changes it) and tagged `test-record` for bulk
+  removal in FluentCRM before go-live;
+- bookings made by converting an enquiry get the same name prefix.
+
+Never create test data on the live site.
 
 Staging is detected in this order: an explicit `MEH_ENVIRONMENT` constant, then
 `wp_get_environment_type()`, then the plugin running from a `-staging` folder.
@@ -568,16 +623,7 @@ add_filter( 'meh_is_staging', '__return_true' );
 ```
 
 The staging GitHub Actions workflow writes a `meh-environment.php` marker at
-deploy time that defines `MEH_ENVIRONMENT` as `staging`, so detection is
-explicit and does not rely on the folder name. That file is git-ignored and the
-production deploy (rsync `--delete`) removes it from the live folder, so
-production is never flagged as staging.
-
-The dashboard filter bar has a **Hide test records** toggle that excludes any
-`test-record`-tagged contacts. Test rows are highlighted and badged when shown.
-
-## Development status
-
-This is an initial scaffold. Several queries (WPBS schema columns, FluentCRM
-tag filtering) are marked as skeletons and should be verified against the live
-installation before production use.
+deploy time that defines `MEH_ENVIRONMENT` as `staging`. That file is
+git-ignored and only the staging workflow creates it; the production workflow
+never does, and it deploys to a different folder, so production is never flagged
+as staging.
