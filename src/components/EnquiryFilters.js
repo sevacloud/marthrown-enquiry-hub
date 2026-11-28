@@ -22,6 +22,7 @@
  */
 import { __ } from '@wordpress/i18n';
 import { CheckboxControl } from '@wordpress/components';
+import DateRangeInputs from './DateRangeInputs';
 
 export default function EnquiryFilters( { filters, onChange } ) {
 	const update = ( key ) => ( value ) =>
@@ -38,40 +39,39 @@ export default function EnquiryFilters( { filters, onChange } ) {
 				value={ filters.s || '' }
 				onChange={ ( e ) => update( 's' )( e.target.value ) }
 			/>
-			<label className="meh-date-label">
-				{ __( 'From', 'marthrown-enquiry-hub' ) }
-				<input
-					type="date"
-					value={ filters.from || '' }
-					onChange={ ( e ) => update( 'from' )( e.target.value ) }
-				/>
-			</label>
-			<label className="meh-date-label">
-				{ __( 'To', 'marthrown-enquiry-hub' ) }
-				<input
-					type="date"
-					value={ filters.to || '' }
-					onChange={ ( e ) => update( 'to' )( e.target.value ) }
-				/>
-			</label>
-			<label className="meh-date-label">
-				{ __( 'Candidate dates from', 'marthrown-enquiry-hub' ) }
-				<input
-					type="date"
-					value={ filters.date_from || '' }
-					onChange={ ( e ) =>
-						update( 'date_from' )( e.target.value )
-					}
-				/>
-			</label>
-			<label className="meh-date-label">
-				{ __( 'Candidate dates to', 'marthrown-enquiry-hub' ) }
-				<input
-					type="date"
-					value={ filters.date_to || '' }
-					onChange={ ( e ) => update( 'date_to' )( e.target.value ) }
-				/>
-			</label>
+			{ /* Each pair keeps its end on or after its start, and says
+			     so if it is not (Requirement 3.20). */ }
+			<DateRangeInputs
+				start={ filters.from || '' }
+				end={ filters.to || '' }
+				startLabel={ __( 'From', 'marthrown-enquiry-hub' ) }
+				endLabel={ __( 'To', 'marthrown-enquiry-hub' ) }
+				onChange={ ( range ) =>
+					onChange( {
+						...filters,
+						from: range.start,
+						to: range.end,
+						page: 1,
+					} )
+				}
+			/>
+			<DateRangeInputs
+				start={ filters.date_from || '' }
+				end={ filters.date_to || '' }
+				startLabel={ __(
+					'Candidate dates from',
+					'marthrown-enquiry-hub'
+				) }
+				endLabel={ __( 'Candidate dates to', 'marthrown-enquiry-hub' ) }
+				onChange={ ( range ) =>
+					onChange( {
+						...filters,
+						date_from: range.start,
+						date_to: range.end,
+						page: 1,
+					} )
+				}
+			/>
 			<CheckboxControl
 				label={ __( 'Hide test enquiries', 'marthrown-enquiry-hub' ) }
 				checked={ !! filters.hide_test }

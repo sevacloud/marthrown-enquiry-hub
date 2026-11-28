@@ -50,6 +50,8 @@ import {
 	TextareaControl,
 } from '@wordpress/components';
 import { createEnquiry, updateEnquiry, fieldErrors } from '../api';
+import DateRangeInputs from './DateRangeInputs';
+import { anyReversed } from '../dateRange';
 
 /**
  * The nine writable fields, with the labels the form and its error summary use.
@@ -190,15 +192,20 @@ export default function EnquiryForm( { enquiry = null, onSaved, onCancel } ) {
 	const set = ( field ) => ( value ) =>
 		setValues( ( prev ) => ( { ...prev, [ field ]: value } ) );
 
-	// One bound of one range slot. The slots are replaced as a new array rather
-	// than mutated in place, so React sees the change.
-	const setBound = ( index, bound, value ) =>
+	// Both bounds of one range slot at once — moving the start can move the end
+	// with it (see DateRangeInputs). The slots are replaced as a new array
+	// rather than mutated in place, so React sees the change.
+	const setRange = ( index, next ) =>
 		setValues( ( prev ) => ( {
 			...prev,
 			ranges: prev.ranges.map( ( range, at ) =>
-				at === index ? { ...range, [ bound ]: value } : range
+				at === index ? { ...range, ...next } : range
 			),
 		} ) );
+
+	// A range the wrong way round blocks Save until it is fixed
+	// (Requirement 3.20). The server refuses one too; this says so first.
+	const reversed = anyReversed( values.ranges );
 
 	const onSubmit = async ( event ) => {
 		event.preventDefault();
@@ -314,39 +321,17 @@ export default function EnquiryForm( { enquiry = null, onSaved, onCancel } ) {
 							</span>
 						</span>
 
-						<div className="meh-form__date">
-							<label className="meh-date-label">
-								{ __(
-									'Start date',
-									'marthrown-enquiry-hub'
-								) }
-								<input
-									type="date"
-									value={ values.ranges[ index ].start }
-									required={ slot.required }
-									onChange={ ( e ) =>
-										setBound(
-											index,
-											'start',
-											e.target.value
-										)
-									}
-								/>
-							</label>
-						</div>
-
-						<div className="meh-form__date">
-							<label className="meh-date-label">
-								{ __( 'End date', 'marthrown-enquiry-hub' ) }
-								<input
-									type="date"
-									value={ values.ranges[ index ].end }
-									onChange={ ( e ) =>
-										setBound( index, 'end', e.target.value )
-									}
-								/>
-							</label>
-						</div>
+						<DateRangeInputs
+							start={ values.ranges[ index ].start }
+							end={ values.ranges[ index ].end }
+							required={ slot.required }
+							startLabel={ __(
+								'Start date',
+								'marthrown-enquiry-hub'
+							) }
+							endLabel={ __( 'End date', 'marthrown-enquiry-hub' ) }
+							onChange={ ( range ) => setRange( index, range ) }
+						/>
 					</div>
 				) ) }
 
@@ -422,7 +407,10 @@ export default function EnquiryForm( { enquiry = null, onSaved, onCancel } ) {
 				<button
 					type="submit"
 					className="button button-primary"
-					disabled={ saving }
+					disabled={ saving || reversed }
+					aria-describedby={
+						reversed ? 'meh-form-reversed-hint' : undefined
+					}
 				>
 					{ isEdit
 						? __( 'Save changes', 'marthrown-enquiry-hub' )
@@ -439,6 +427,14 @@ export default function EnquiryForm( { enquiry = null, onSaved, onCancel } ) {
 					</button>
 				) }
 				{ saving && <Spinner /> }
+				{ reversed && (
+					<p id="meh-form-reversed-hint" className="meh-date-error">
+						{ __(
+							'Fix the dates above to save.',
+							'marthrown-enquiry-hub'
+						) }
+					</p>
+				) }
 			</div>
 		</form>
 	);

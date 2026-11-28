@@ -495,9 +495,15 @@ describe( 'EnquiryDetail convert control', () => {
 			target: { value: '2026-04-01' },
 		} );
 
-		expect(
-			screen.getByText( 'The end date falls before the start date.' )
-		).toBeTruthy();
+		// The shared wording, under the end date and tied to it
+		// (Requirement 3.20).
+		const message = screen.getByText(
+			'The end date is before the start date. Choose the same day or a later one.'
+		);
+		const endInput = screen.getByLabelText( 'End date' );
+
+		expect( endInput.getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+		expect( endInput.getAttribute( 'aria-describedby' ) ).toBe( message.id );
 
 		// Said here rather than left to the route's 400: the control that would
 		// fix it is on screen.
@@ -1076,6 +1082,27 @@ describe( 'EnquiryDetail Open in WPBS step (Requirement 14.18)', () => {
 		const { container } = await renderPanel( ENQUIRY );
 
 		expect( container.querySelector( '.meh-handoff' ) ).toBeNull();
+	} );
+} );
+
+describe( 'EnquiryDetail convert dates follow the start date (Requirement 3.20)', () => {
+	it( 'stops the end date being picked before the start, and moves it when the start passes it', async () => {
+		await renderConvertible( TOP_SITE );
+
+		const start = screen.getByLabelText( 'Start date' );
+		const end = screen.getByLabelText( 'End date' );
+
+		expect( end.getAttribute( 'min' ) ).toBe( start.value );
+
+		fireEvent.change( start, { target: { value: '2026-07-01' } } );
+
+		expect( screen.getByLabelText( 'End date' ).value ).toBe( '2026-07-01' );
+		expect(
+			screen.getByText( 'End date moved to match your new start date.' )
+		).toBeTruthy();
+		expect(
+			screen.getByRole( 'button', { name: 'Create booking' } ).disabled
+		).toBe( false );
 	} );
 } );
 

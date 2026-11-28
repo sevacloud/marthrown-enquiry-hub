@@ -6,7 +6,7 @@ Implementation proceeds from the bottom of the stack upward: test tooling, then 
 
 All PHP lives in `c:\git-pers\marthrown-enquiry-hub\includes\` as `class-*.php` files declaring static classes in the `\MarthrownEnquiryHub` namespace, matching the existing plugin convention. Tests live under `tests/` and are excluded from the SFTP deploy.
 
-The design defines 49 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
+The design defines 50 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
 
 ## Tasks
 
@@ -640,10 +640,22 @@ The design defines 49 correctness properties. Each one gets its own property-bas
   - [x] 24.3 Jest tests for the panel and the link; a `wordpress` suite example for `booking_url`
     - _Requirements: 14.18_
 
+- [x] 25. Stop end dates before start dates (added 28 Nov 2026)
+  - [x] 25.1 Pass a reversed webhook pair through to the Validator instead of dropping it
+    - _Requirements: 2.14, 3.6_
+  - [x] 25.2 Add `Validator::messages()` and `reversed_range_index()`; return `messages` from the create and edit 400s and the webhook response
+    - _Requirements: 3.19_
+  - [x] 25.3 Add `dateRange.js` and `DateRangeInputs`; use them in the enquiry form, the convert panel and both list filters; disable Save while a range is reversed
+    - _Requirements: 3.20_
+  - [x] 25.4 Write property test for the server rule
+    - **Property 50: An end date before its start date is refused, wherever it sits**
+    - **Validates: Requirements 3.6, 3.19**
+  - [x] 25.5 Route examples (create, edit of an older bad range, webhook) and Jest tests for the forms and filters
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
-- The 49 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
+- The 50 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
 - Every property test carries the `Feature: enquiry-data-layer, Property N: …` tag comment and runs at least 100 iterations
 - Pure-logic property tests run without WordPress; store, intake, CRM and REST properties run against the wp-env database with the in-memory fakes
 - Checkpoints sit after each layer so a failing property is caught before the next layer builds on it

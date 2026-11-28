@@ -733,8 +733,10 @@ class RestEnquiries {
 		$received_at = Clock::mysql();
 		$actor       = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
 
+		$submitted = self::submitted_fields( $request );
+
 		$result = EnquiryCreator::create(
-			self::submitted_fields( $request ),
+			$submitted,
 			Validator::PROFILE_MANUAL,
 			self::MANUAL_SOURCE_PREFIX . $actor,
 			$received_at,
@@ -742,7 +744,7 @@ class RestEnquiries {
 		);
 
 		if ( empty( $result['created'] ) ) {
-			return self::creation_error( (array) $result );
+			return self::creation_error( (array) $result, $submitted );
 		}
 
 		$id      = (int) $result['enquiry_id'];
@@ -769,10 +771,14 @@ class RestEnquiries {
 	 * (Requirements 18.3, 18.6). A store refusal happened after validation
 	 * passed, so there is nothing in the submission to correct and it is 500.
 	 *
-	 * @param array $result Outcome returned by `EnquiryCreator::create()`.
+	 * `messages` carries a plain-English sentence per failing field beside the
+	 * codes in `errors` (Requirement 3.19).
+	 *
+	 * @param array $result    Outcome returned by `EnquiryCreator::create()`.
+	 * @param array $submitted The submitted fields, for the messages.
 	 * @return \WP_Error
 	 */
-	protected static function creation_error( array $result ) {
+	protected static function creation_error( array $result, array $submitted = array() ) {
 		$errors = isset( $result['errors'] ) ? (array) $result['errors'] : array();
 
 		if ( EnquiryCreator::REASON_STORAGE === ( isset( $result['reason'] ) ? (string) $result['reason'] : '' ) ) {
@@ -790,8 +796,9 @@ class RestEnquiries {
 			self::INVALID_CODE,
 			__( 'Some of the enquiry details need correcting.', 'marthrown-enquiry-hub' ),
 			array(
-				'status' => 400,
-				'errors' => $errors,
+				'status'   => 400,
+				'errors'   => $errors,
+				'messages' => Validator::messages( $errors, $submitted ),
 			)
 		);
 	}
@@ -937,10 +944,11 @@ class RestEnquiries {
 		$id    = self::requested_id( $request );
 		$actor = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
 
-		$applied = EnquiryEditor::apply( $id, self::submitted_fields( $request ), $actor );
+		$submitted = self::submitted_fields( $request );
+		$applied   = EnquiryEditor::apply( $id, $submitted, $actor );
 
 		if ( is_wp_error( $applied ) ) {
-			return self::edit_error( $applied );
+			return self::edit_error( $applied, $submitted );
 		}
 
 		$applied = (array) $applied;
@@ -972,22 +980,25 @@ class RestEnquiries {
 	 * as a rejected creation, rather than needing a second code path for the same
 	 * kind of answer (Requirements 19.4, 19.5).
 	 *
-	 * @param \WP_Error $error Failure returned by `EnquiryEditor::apply()`.
+	 * @param \WP_Error $error     Failure returned by `EnquiryEditor::apply()`.
+	 * @param array     $submitted The submitted fields, for the messages.
 	 * @return \WP_Error
 	 */
-	protected static function edit_error( $error ) {
+	protected static function edit_error( $error, array $submitted = array() ) {
 		if ( EnquiryEditor::INVALID_CODE !== $error->get_error_code() ) {
 			return $error;
 		}
 
-		$data = (array) $error->get_error_data();
+		$data   = (array) $error->get_error_data();
+		$errors = isset( $data['fields'] ) ? (array) $data['fields'] : array();
 
 		return new \WP_Error(
 			self::INVALID_CODE,
 			__( 'Some of the enquiry details need correcting.', 'marthrown-enquiry-hub' ),
 			array(
-				'status' => 400,
-				'errors' => isset( $data['fields'] ) ? (array) $data['fields'] : array(),
+				'status'   => 400,
+				'errors'   => $errors,
+				'messages' => Validator::messages( $errors, $submitted ),
 			)
 		);
 	}

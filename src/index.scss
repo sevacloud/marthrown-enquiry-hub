@@ -1219,6 +1219,7 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	   range, and a wrap between them would read as two unrelated dates. */
 	&__convert-dates {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: flex-end;
 		gap: 8px;
 	}
@@ -1228,7 +1229,8 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	&__convert-fault {
 		flex-basis: 100%;
 		margin: 0;
-		color: #d63638;
+		/* 8.9:1 on white (AAA); the old #d63638 was 4.6:1. */
+		color: #8a1f1f;
 		font-size: 12px;
 	}
 
@@ -1478,5 +1480,37 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 		color: #fff;
 		font-weight: 600;
 	}
+}
+
+/* A start/end pair the wrong way round (Requirement 3.20). Dark red on white,
+   8.9:1 (AAA), in words — never colour alone — with a red edge on the end date
+   input as a second cue. Each message takes a whole line in the flex rows the
+   pairs sit in. */
+.meh-date-error {
+	flex-basis: 100%;
+	margin: 0;
+	color: #8a1f1f;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+/* "End date moved to match your new start date." Dark green on white, 8.7:1.
+   Always rendered (empty when quiet) so screen readers announce it as it
+   fills. */
+.meh-date-note {
+	flex-basis: 100%;
+	margin: 0;
+	color: #05554a;
+	font-size: 13px;
+
+	&:empty {
+		display: block;
+		height: 0;
+	}
+}
+
+.meh-date-label input[aria-invalid='true'] {
+	border-color: #8a1f1f;
+	box-shadow: 0 0 0 1px #8a1f1f;
 }
 
