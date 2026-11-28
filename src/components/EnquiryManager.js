@@ -410,7 +410,23 @@ function renderEnquiryCell( row, column, onOpen ) {
 			);
 
 		case 'dates':
-			return rangeList( row.date_ranges );
+			return (
+				<>
+					{ rangeList( row.date_ranges ) }
+					{ /* Words, not just colour: the badge says what it is. */ }
+					{ row.has_clash && (
+						<span
+							className="meh-badge meh-badge--clash meh-badge--spaced"
+							title={ __(
+								'These dates overlap a booking or another enquiry. Open the enquiry to see what.',
+								'marthrown-enquiry-hub'
+							) }
+						>
+							{ __( 'Clash', 'marthrown-enquiry-hub' ) }
+						</span>
+					) }
+				</>
+			);
 
 		case 'status':
 			return (

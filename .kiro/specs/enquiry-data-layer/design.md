@@ -608,6 +608,23 @@ WPBS auto-accepts accommodation bookings, so its Pending status cannot say what 
 - *Writing.* `POST /bookings/{id}/acknowledge` (`RestBookings::acknowledge()`): 404 when `wpbs_get_booking()` cannot find the id, otherwise `acknowledge()` and 200 with `acknowledged_at` and `acknowledged_by`. The unique key plus `INSERT IGNORE` makes a repeat a no-op that answers with the first acknowledgement. `BookingCreator` acknowledges each booking it creates as the system; a failure there is a `meh_booking_not_acknowledged` warning, not a failed conversion.
 - *UI.* `BookingsManager` highlights unacknowledged rows (same `is-new` treatment as new enquiries), shows "New" beside the id and an Acknowledge button, and a "N to acknowledge" badge in its header. A click marks the row locally at once and POSTs; a failure puts the row back with a notice. The 60-second poll then reorders. The count goes up to `App`, which adds "N new bookings" to the Overview nav item.
 
+### ClashDetector (Requirement 21)
+
+```php
+class ClashDetector {
+    public static function overlaps( $a_start, $a_end, $b_start, $b_end ): bool; // inclusive; pure
+    public static function match( array $enquiry, array $bookings, array $others, array $calendar_ids ): array; // pure
+    public static function for_enquiries( array $enquiries ): array;   // id => clashes; one WPBS read, one query
+    public static function calendar_ids(): array;                      // setting, or the Full Site / Top Site default
+}
+```
+
+Warns only. `match()` holds the whole rule and touches nothing outside its arguments, so the `pure` suite checks it. `for_enquiries()` gathers inputs once for any number of enquiries: one `wpbs_get_bookings()` for the checked calendars (normalised by `SourceWpbs::normalize()`, and filtered by calendar again in PHP), and one query joining `meh_enquiries` to `meh_enquiry_dates` for enquiries in `new`/`contacted`/`quoted` whose ranges touch the span covering every range asked about. `RestEnquiries::present_single()` adds `clashes`; `present_many()` adds `has_clash` to each row of a page. The setting is the `meh_clash_calendars` option (an array of calendar ids), shown as tick boxes in the Bookings section of Settings; before it is first saved the boxes show the default, so saving the page keeps it. Synced "unavailable" days that WPBS returns as pending or accepted bookings on a checked calendar show as clashes; the code says so, and it is the safe direction for a warning.
+
+Each clash: `{ type: 'booking'|'enquiry', id, rank, start_date, end_date, status, calendar, name, url }`, where `rank` is which of the enquiry's own ranges it hits. Another enquiry is listed once per range of this enquiry it hits, however many of its own ranges overlap.
+
+*UI.* `ClashWarning` renders above the panel's notices: "These dates clash with something else.", one plain sentence per clash ("Booking #5012 on Full Site, 2026-08-16 to 2026-08-17. Overlaps your ideal dates.") with a link to a booking, and "This is a warning only. You can still move this enquiry on or turn it into a booking." Dark brown `#5c3c00` on cream `#fcf0d6` (8.8:1) with a solid left bar. The list's "Clash" badge is white on `#5c3c00` (10:1), dark so it is not confused with the pale `new` status badge.
+
 ### MigrationRunner
 
 ```php
@@ -1179,9 +1196,21 @@ And *for any* sequence of manual enquiry creation requests, of any length, holdi
 
 **Validates: Requirements 20.1, 20.2**
 
+### Property 48: Date clashes are exactly the inclusive overlaps that count
+
+*For any* enquiry, bookings and other enquiries, `ClashDetector::match()` reports a booking exactly when it is `pending` or `accepted`, on a checked calendar, not the enquiry's own `booking_id`, and shares at least one day with a candidate range; and another enquiry exactly when it is not the enquiry itself, holds `new`, `contacted` or `quoted`, and shares at least one day with a candidate range — "shares a day" computed by listing days, so both end days count.
+
+**Validates: Requirements 21.2, 21.3, 21.4**
+
+### Property 49: The enquiry routes report clashes from real data and never block
+
+*For any* stored enquiries, WPBS bookings and clash-calendar setting (saved, or the Full Site / Top Site default), `GET /enquiries/{id}` returns as `clashes` exactly what Property 48 describes, `GET /enquiries` flags the row `has_clash` exactly when `clashes` is non-empty, and a status change on a clashing enquiry succeeds.
+
+**Validates: Requirements 21.1, 21.2, 21.4, 21.5, 21.6**
+
 ### Coverage check against the amended requirements
 
-Every acceptance criterion in the amended requirements document is either carried by one of the 47 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
+Every acceptance criterion in the amended requirements document is either carried by one of the 49 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
 
 The webhook-intake criteria land as before: 2.1–2.6 and 2.13 in Property 6; 2.10 in Property 8; 2.11 in Property 9; 2.7, 2.8, 2.9 and 2.12 in the unit and settings tests; 4.1, 5.7 and 5.8 in Property 13; 4.6 and 4.7 in Property 15; 4.8 in the route-registration tests; 16.8 in Property 6; 16.10, 16.11, 16.12, 16.14 and 16.15 in Property 7, with the `hash_equals` half of 16.10 and the Settings warning half of 16.15 in the unit tests; 16.9 in Property 37 and in the route-registration tests; 16.13 in the settings tests.
 

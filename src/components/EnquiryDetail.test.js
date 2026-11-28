@@ -955,3 +955,43 @@ function patchedBody() {
 
 	return call ? call[ 0 ].data : null;
 }
+
+describe( 'EnquiryDetail date clash warning (Requirement 21)', () => {
+	const CLASHING = {
+		...ENQUIRY,
+		clashes: [
+			{
+				type: 'booking',
+				id: 5012,
+				rank: 0,
+				start_date: '2026-08-16',
+				end_date: '2026-08-16',
+				status: 'accepted',
+				calendar: 'Full Site',
+				name: '',
+				url: '',
+			},
+		],
+	};
+
+	it( 'shows the clash banner and still offers every action', async () => {
+		const plain = await renderPanel( ENQUIRY );
+		const before = actionLabels( plain.container );
+		expect( plain.container.querySelector( '.meh-clash-warning' ) ).toBeNull();
+		plain.unmount();
+
+		const { container } = await renderPanel( CLASHING );
+
+		expect( container.querySelector( '.meh-clash-warning' ) ).not.toBeNull();
+		expect( screen.getByText( /Booking #5012 on Full Site/ ) ).toBeTruthy();
+
+		// A warning never takes an action away or disables one.
+		expect( actionLabels( container ) ).toEqual( before );
+		expect(
+			[ ...container.querySelectorAll( '.meh-detail__actions button' ) ].filter(
+				( button ) => button.disabled
+			)
+		).toHaveLength( 0 );
+	} );
+} );
+

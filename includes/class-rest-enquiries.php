@@ -1886,6 +1886,12 @@ class RestEnquiries {
 
 		$outcomes = Lifecycle::closed_from_many( $ids );
 
+		// A cheap flag for the list's "Clash" badge (Requirement 21.5): one
+		// bookings read and one query for the whole page.
+		$clashes = class_exists( __NAMESPACE__ . '\ClashDetector' )
+			? ClashDetector::for_enquiries( array_filter( $enquiries, 'is_array' ) )
+			: null;
+
 		foreach ( $enquiries as $enquiry ) {
 			if ( ! is_array( $enquiry ) ) {
 				continue;
@@ -1893,6 +1899,10 @@ class RestEnquiries {
 
 			$row                = self::present( $enquiry );
 			$row['closed_from'] = self::closed_from( $row, $outcomes );
+
+			if ( null !== $clashes ) {
+				$row['has_clash'] = ! empty( $clashes[ (int) $row['id'] ] );
+			}
 
 			$items[] = $row;
 		}
@@ -1989,6 +1999,14 @@ class RestEnquiries {
 			$enquiry,
 			Lifecycle::closed_from_many( array( $id ) )
 		);
+
+		// What the enquiry's dates overlap — bookings on the checked calendars
+		// and other enquiries still being worked on. A warning only: nothing
+		// here stops a transition or a conversion (Requirement 21).
+		if ( class_exists( __NAMESPACE__ . '\ClashDetector' ) ) {
+			$found              = ClashDetector::for_enquiries( array( $enquiry ) );
+			$enquiry['clashes'] = isset( $found[ $id ] ) ? $found[ $id ] : array();
+		}
 
 		return $enquiry;
 	}

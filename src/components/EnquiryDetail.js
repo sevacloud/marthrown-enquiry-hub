@@ -68,6 +68,7 @@ import {
 	getCalendars,
 } from '../api';
 import EnquiryForm from './EnquiryForm';
+import ClashWarning from './ClashWarning';
 import StatusBadge from './StatusBadge';
 
 /**
@@ -502,6 +503,9 @@ export default function EnquiryDetail( {
 				</h3>
 				{ onClose && <CloseButton onClose={ onClose } /> }
 			</header>
+
+			{ /* A warning only — nothing below is disabled by it. */ }
+			<ClashWarning clashes={ enquiry.clashes } />
 
 			{ loadFailed && (
 				<Notice status="warning" isDismissible={ false }>

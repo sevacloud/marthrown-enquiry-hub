@@ -205,6 +205,7 @@ function meh_require_includes() {
 		// Bookings data layer.
 		'class-booking-ack.php',
 		'class-source-wpbs.php',
+		'class-clash-detector.php',
 		'class-calendar-reader.php',
 
 		// REST API layer (the contract the React app consumes).

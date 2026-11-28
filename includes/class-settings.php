@@ -749,6 +749,10 @@ class Settings {
 	 * Register the Bookings settings section.
 	 */
 	public static function register_bookings_settings() {
+		if ( ! class_exists( __NAMESPACE__ . '\\ClashDetector' ) ) {
+			require_once __DIR__ . '/class-clash-detector.php';
+		}
+
 		register_setting(
 			self::OPTION_GROUP,
 			'meh_guest_name_field',
@@ -765,6 +769,14 @@ class Settings {
 				'type'              => 'string',
 				'sanitize_callback' => array( __CLASS__, 'sanitize_text' ),
 				'default'           => '',
+			)
+		);
+		register_setting(
+			self::OPTION_GROUP,
+			ClashDetector::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( ClashDetector::class, 'sanitize' ),
 			)
 		);
 		add_settings_section(
@@ -796,6 +808,48 @@ class Settings {
 				'description' => __( 'Booking form field label (or field ID) holding the guest email.', 'marthrown-enquiry-hub' ),
 			)
 		);
+		add_settings_field(
+			ClashDetector::OPTION,
+			__( 'Calendars checked for clashes', 'marthrown-enquiry-hub' ),
+			array( __CLASS__, 'render_clash_calendars_field' ),
+			self::MENU_SLUG,
+			'meh_bookings_section'
+		);
+	}
+
+	/**
+	 * Tick boxes for the calendars an event enquiry's dates are checked against
+	 * (Requirement 21.1).
+	 *
+	 * Before the setting is first saved, the boxes reflect the default — the
+	 * calendars named "Full Site" or "Top Site" — so saving the page without
+	 * touching them keeps that default rather than clearing it.
+	 */
+	public static function render_clash_calendars_field() {
+		$names = ClashDetector::calendar_names();
+
+		if ( ! $names ) {
+			echo '<p class="description">' . esc_html__( 'WP Booking System was not found, so there are no calendars to choose from.', 'marthrown-enquiry-hub' ) . '</p>';
+
+			return;
+		}
+
+		$checked = ClashDetector::calendar_ids();
+
+		echo '<fieldset><legend class="screen-reader-text">' . esc_html__( 'Calendars checked for clashes', 'marthrown-enquiry-hub' ) . '</legend>';
+
+		foreach ( $names as $id => $name ) {
+			printf(
+				'<label><input type="checkbox" name="%1$s[]" value="%2$d" %3$s /> %4$s</label><br />',
+				esc_attr( ClashDetector::OPTION ),
+				(int) $id,
+				checked( in_array( (int) $id, $checked, true ), true, false ),
+				esc_html( $name )
+			);
+		}
+
+		echo '</fieldset>';
+		echo '<p class="description">' . esc_html__( 'When an enquiry\'s dates overlap a booking on one of these calendars, the hub shows a warning. It never stops you converting the enquiry.', 'marthrown-enquiry-hub' ) . '</p>';
 	}
 
 	/**
