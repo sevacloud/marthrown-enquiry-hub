@@ -513,6 +513,11 @@ class RestEnquiries {
 				'default'           => '',
 				'sanitize_callback' => 'sanitize_text_field',
 			),
+			'event_type' => array(
+				'description'       => 'Only enquiries holding this event type (matched whole, ignoring case).',
+				'type'              => 'string',
+				'sanitize_callback' => 'sanitize_text_field',
+			),
 			'hide_test' => array(
 				'description'       => 'Exclude test enquiries. Test enquiries are included by default.',
 				'type'              => 'boolean',
@@ -577,6 +582,9 @@ class RestEnquiries {
 				// `counts.new` beside it answers a different question: how many
 				// the New tab would show under the filters in force.
 				'new_total'   => EnquiryStore::count_status( EnquiryQuery::STATUS_PINNED ),
+				// The event types stored on any enquiry, for the list's filter
+				// (Requirement 12.19). Under no filter, like `new_total`.
+				'event_types' => EnquiryStore::terms_in_use( EnquiryQuery::EVENT_TYPE ),
 				'warnings'    => array_values( (array) $result['warnings'] ),
 				'total'       => (int) $result['total'],
 				'total_pages' => (int) $result['total_pages'],

@@ -6,7 +6,7 @@ Implementation proceeds from the bottom of the stack upward: test tooling, then 
 
 All PHP lives in `c:\git-pers\marthrown-enquiry-hub\includes\` as `class-*.php` files declaring static classes in the `\MarthrownEnquiryHub` namespace, matching the existing plugin convention. Tests live under `tests/` and are excluded from the SFTP deploy.
 
-The design defines 50 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
+The design defines 52 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
 
 ## Tasks
 
@@ -652,10 +652,23 @@ The design defines 50 correctness properties. Each one gets its own property-bas
     - **Validates: Requirements 3.6, 3.19**
   - [x] 25.5 Route examples (create, edit of an older bad range, webhook) and Jest tests for the forms and filters
 
+- [x] 26. Show the event type in the enquiries table (added 28 Nov 2026)
+  - [x] 26.1 `EnquiryQuery`: `event_type` filter and event type search through an EXISTS on the terms table; `EnquiryStore::query_tables()` and `terms_in_use()`; `event_type` arg and `event_types` on `GET /enquiries`; export passes the filter
+    - _Requirements: 12.4, 12.19_
+  - [x] 26.2 Hub: "Event type" column beside the name (dash and "Not given" when empty), event type filter, search placeholder
+    - _Requirements: 12.19_
+  - [x] 26.3 Write property test for the list route
+    - **Property 51: The enquiry list shows, filters and searches by event type**
+    - **Validates: Requirements 12.4, 12.16, 12.19**
+  - [x] 26.4 Write property test for the query
+    - **Property 52: The event type filter and search are bound and appear exactly when asked for**
+    - **Validates: Requirements 12.4, 12.19, 3.10**
+  - [x] 26.5 Jest tests for the column, the empty case and the filter
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
-- The 50 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
+- The 52 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
 - Every property test carries the `Feature: enquiry-data-layer, Property N: …` tag comment and runs at least 100 iterations
 - Pure-logic property tests run without WordPress; store, intake, CRM and REST properties run against the wp-env database with the in-memory fakes
 - Checkpoints sit after each layer so a failing property is caught before the next layer builds on it

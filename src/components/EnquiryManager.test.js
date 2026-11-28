@@ -18,7 +18,7 @@
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { respondWith } from '../testing/apiFetchMock';
-import EnquiryManager from './EnquiryManager';
+import EnquiryManager, { eventTypeText } from './EnquiryManager';
 
 jest.mock( '@wordpress/api-fetch', () => ( {
 	__esModule: true,
@@ -199,9 +199,10 @@ describe( 'EnquiryManager', () => {
 
 		expect( screen.getByText( '2026-05-01 – 2026-05-03' ) ).toBeTruthy();
 
-		// The second row holds no ranges at all.
+		// The second row holds no ranges at all. Candidate dates are the
+		// fourth column: Name, Event type, Contact, Candidate dates.
 		const cells = [ ...document.querySelectorAll( 'tbody tr' ) ].map(
-			( row ) => row.cells[ 2 ].textContent
+			( row ) => row.cells[ 3 ].textContent
 		);
 
 		expect( cells[ 1 ] ).toBe( '—' );
@@ -529,3 +530,71 @@ function postedBody() {
 
 	return call ? call[ 0 ].data : null;
 }
+
+describe( 'EnquiryManager event type (Requirement 12.19)', () => {
+	const WITH_TYPES = {
+		...LIST,
+		items: [
+			{ ...LIST.items[ 0 ], event_type: [ 'Wedding' ] },
+			{ ...LIST.items[ 1 ], event_type: [] },
+		],
+		event_types: [ 'Mini Festival', 'Wedding', 'Woodland picnic' ],
+	};
+
+	it( 'shows an Event type column beside the name, with a dash and spoken "Not given" when empty', async () => {
+		const { container } = await renderList( {
+			'GET enquiries': () => WITH_TYPES,
+		} );
+
+		const headers = [ ...container.querySelectorAll( 'thead th' ) ].map(
+			( th ) => th.textContent
+		);
+		expect( headers.slice( 0, 2 ) ).toEqual( [ 'Name', 'Event type' ] );
+
+		const cells = [ ...container.querySelectorAll( 'tbody tr' ) ].map(
+			( row ) => row.cells[ 1 ]
+		);
+
+		expect( cells[ 0 ].textContent ).toBe( 'Wedding' );
+		expect( cells[ 1 ].querySelector( '[aria-hidden="true"]' ).textContent ).toBe( '—' );
+		expect( cells[ 1 ].querySelector( '.meh-sr-only' ).textContent ).toBe( 'Not given' );
+	} );
+
+	it( 'shows an "Other" answer as its own text, and several types joined', () => {
+		const { container } = render( <div>{ eventTypeText( [ 'Woodland picnic' ] ) }</div> );
+		expect( container.textContent ).toBe( 'Woodland picnic' );
+
+		const both = render( <div>{ eventTypeText( [ 'Wedding', 'Party' ] ) }</div> );
+		expect( both.container.textContent ).toBe( 'Wedding, Party' );
+
+		const blank = render( <div>{ eventTypeText( [ '  ' ] ) }</div> );
+		expect( blank.container.textContent ).toBe( '—Not given' );
+	} );
+
+	it( 'offers the types in use as a filter and asks the list route for the one chosen', async () => {
+		await renderList( { 'GET enquiries': () => WITH_TYPES } );
+
+		const select = screen.getByLabelText( 'Event type' );
+		const options = [ ...select.querySelectorAll( 'option' ) ].map(
+			( option ) => option.textContent
+		);
+
+		expect( options ).toEqual( [
+			'All event types',
+			'Mini Festival',
+			'Wedding',
+			'Woodland picnic',
+		] );
+
+		apiFetch.mockClear();
+
+		await act( async () => {
+			fireEvent.change( select, { target: { value: 'Wedding' } } );
+		} );
+
+		const paths = apiFetch.mock.calls.map( ( [ options ] ) => String( options.path ) );
+
+		expect( paths.some( ( path ) => /^enquiries\?.*event_type=Wedding/.test( path ) ) ).toBe( true );
+	} );
+} );
+

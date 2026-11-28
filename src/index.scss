@@ -1514,3 +1514,17 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	box-shadow: 0 0 0 1px #8a1f1f;
 }
 
+/* Text for screen readers only — e.g. "Not given" beside a visual dash. The
+   front-end route does not get WordPress admin's .screen-reader-text. */
+.meh-sr-only {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+

@@ -180,7 +180,7 @@ class EnquiryListFilterPropertyTest extends WP_UnitTestCase {
 					$population = $this->seed( $case['population'] );
 					$args       = self::args( $case['filters'] );
 
-					$built  = EnquiryQuery::build( $args, array( 'dates' => Schema::table( 'dates' ) ) );
+					$built  = EnquiryQuery::build( $args, array( 'dates' => Schema::table( 'dates' ), 'terms' => Schema::table( 'terms' ) ) );
 					$actual = $this->matching_ids( $args );
 
 					// The whole filter set, against the reference.
@@ -808,7 +808,7 @@ class EnquiryListFilterPropertyTest extends WP_UnitTestCase {
 	private function matching_ids( array $args ) {
 		global $wpdb;
 
-		$built = EnquiryQuery::build( $args, array( 'dates' => Schema::table( 'dates' ) ) );
+		$built = EnquiryQuery::build( $args, array( 'dates' => Schema::table( 'dates' ), 'terms' => Schema::table( 'terms' ) ) );
 		$alias = EnquiryQuery::ALIAS;
 
 		$sql = 'SELECT ' . $alias . '.id FROM ' . Schema::table( 'enquiries' ) . ' ' . $alias
