@@ -19,7 +19,10 @@ import { addQueryArgs } from '@wordpress/url';
  * Fetch enquiries with optional filters (Requirement 12.1).
  *
  * @param {Object} params { status, s, from, to, date_from, date_to, hide_test, orderby, order, page, per_page }
- * @return {Promise<{items: Array, counts: Object, warnings: Array, total: number, totalPages: number, page: number, perPage: number}>}
+ * `newTotal` is how many enquiries hold `new` under no filter at all, for the
+ * navigation badge; `counts.new` is the New tab's count under the filters.
+ *
+ * @return {Promise<{items: Array, counts: Object, newTotal: number, warnings: Array, total: number, totalPages: number, page: number, perPage: number}>}
  */
 export async function getEnquiries( params = {} ) {
 	const { body, response } = await fetchRaw(
@@ -28,6 +31,7 @@ export async function getEnquiries( params = {} ) {
 	return {
 		items: body.items || [],
 		counts: body.counts || {},
+		newTotal: Number( body.new_total ) || 0,
 		warnings: body.warnings || [],
 		...paging( body, response ),
 	};

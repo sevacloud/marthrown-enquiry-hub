@@ -67,6 +67,14 @@ class EnquiryQuery {
 	const STATUS_ALL = 'all';
 
 	/**
+	 * The status that is pinned above every other in the "all" view.
+	 *
+	 * A new enquiry is one nobody has actioned yet, so it is the first thing
+	 * staff should see (Requirement 12.16).
+	 */
+	const STATUS_PINNED = 'new';
+
+	/**
 	 * Recognised enquiry statuses, used when `Lifecycle` is not loaded.
 	 *
 	 * self::statuses() prefers `Lifecycle::STATUSES` so the two cannot drift.
@@ -105,6 +113,7 @@ class EnquiryQuery {
 		'orderby'   => 'created_at',
 		'page'      => 1,
 		'per_page'  => self::PER_PAGE_DEFAULT,
+		'pin_new'   => true,
 		's'         => '',
 		'status'    => self::STATUS_ALL,
 		'to'        => '',
@@ -154,6 +163,7 @@ class EnquiryQuery {
 			'orderby'   => self::to_orderby( self::arg( $args, 'orderby' ) ),
 			'page'      => self::to_page( self::arg( $args, 'page' ) ),
 			'per_page'  => self::to_per_page( self::arg( $args, 'per_page' ) ),
+			'pin_new'   => self::to_pin_new( $args ),
 			's'         => self::to_search( self::arg( $args, 's' ) ),
 			'status'    => self::to_status( self::arg( $args, 'status' ) ),
 			'to'        => self::to_date( self::arg( $args, 'to' ) ),
@@ -256,6 +266,17 @@ class EnquiryQuery {
 	 * since the column holds whole seconds — always come back in the same
 	 * order, which is what stops a row appearing on two pages or on none.
 	 *
+	 * In the "all" view with no sort chosen, enquiries holding `new` come first
+	 * (Requirement 12.16). The pin is one more leading sort key rather than a
+	 * second query, so paging still walks one total order: every `new` row,
+	 * newest first, then every other row in the usual order. A single-status
+	 * view has nothing to pin above anything, and an explicit sort is the user
+	 * saying what order they want, so neither carries the pin
+	 * (Requirement 12.17).
+	 *
+	 * The pinned status is this class's own constant, not anything the request
+	 * supplied, so it is written into the fragment rather than bound.
+	 *
 	 * @param array $args Normalised arguments.
 	 * @return string
 	 */
@@ -263,12 +284,32 @@ class EnquiryQuery {
 		$args      = self::normalise( $args );
 		$direction = 'asc' === $args['order'] ? 'ASC' : 'DESC';
 		$column    = self::ALIAS . '.' . $args['orderby'] . ' ' . $direction;
+		$pin       = '';
 
-		if ( 'id' === $args['orderby'] ) {
-			return 'ORDER BY ' . $column;
+		if ( self::pins_new( $args ) ) {
+			$pin = 'CASE WHEN ' . self::ALIAS . ".status = '" . self::STATUS_PINNED . "' THEN 0 ELSE 1 END ASC, ";
 		}
 
-		return 'ORDER BY ' . $column . ', ' . self::ALIAS . '.id ' . $direction;
+		if ( 'id' === $args['orderby'] ) {
+			return 'ORDER BY ' . $pin . $column;
+		}
+
+		return 'ORDER BY ' . $pin . $column . ', ' . self::ALIAS . '.id ' . $direction;
+	}
+
+	/**
+	 * Whether an argument set pins `new` enquiries above the rest.
+	 *
+	 * True only in the "all" view, and only when the pin was not switched off —
+	 * which an explicit sort does (see self::to_pin_new()).
+	 *
+	 * @param array $args Raw or normalised arguments.
+	 * @return bool
+	 */
+	public static function pins_new( array $args ) {
+		$args = self::normalise( $args );
+
+		return $args['pin_new'] && self::STATUS_ALL === $args['status'];
 	}
 
 	/**
@@ -505,6 +546,37 @@ class EnquiryQuery {
 		}
 
 		return min( self::PER_PAGE_MAX, $per_page );
+	}
+
+	/**
+	 * Decide whether the `new` pin applies.
+	 *
+	 * An explicit `pin_new` wins. Without one, the pin applies unless the caller
+	 * chose a sort of its own — an `orderby` or `order` that is present and not
+	 * null — because an explicit sort is the user asking for that order and
+	 * nothing else (Requirement 12.17).
+	 *
+	 * Reading the raw set rather than the normalised one is what makes this
+	 * decidable at all: normalisation fills in the default sort, after which a
+	 * chosen `created_at desc` and an absent one look the same. The decision is
+	 * then carried in the normalised set as `pin_new`, so normalising that set
+	 * again keeps it and normalise() stays idempotent.
+	 *
+	 * @param array $args Raw arguments.
+	 * @return bool
+	 */
+	protected static function to_pin_new( array $args ) {
+		if ( array_key_exists( 'pin_new', $args ) && null !== $args['pin_new'] ) {
+			return self::to_bool( $args['pin_new'] );
+		}
+
+		foreach ( array( 'orderby', 'order' ) as $key ) {
+			if ( array_key_exists( $key, $args ) && null !== $args[ $key ] && '' !== $args[ $key ] ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

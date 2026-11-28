@@ -119,6 +119,49 @@ describe( 'EnquiryManager', () => {
 		expect( tabs ).toEqual( EXPECTED_TABS );
 	} );
 
+	it( 'marks new enquiries: the New tab count stands out and new rows are highlighted', async () => {
+		const { container } = await renderList();
+
+		const attention = [
+			...container.querySelectorAll( '.meh-period-tab .count.is-attention' ),
+		];
+
+		// Only the New tab, and only because it holds one.
+		expect( attention ).toHaveLength( 1 );
+		expect( attention[ 0 ].parentElement.childNodes[ 0 ].textContent ).toBe(
+			'New'
+		);
+
+		const highlighted = [ ...container.querySelectorAll( 'tr.is-new' ) ];
+
+		expect( highlighted ).toHaveLength( 1 );
+		expect( highlighted[ 0 ].textContent ).toContain( 'Ada Lovelace' );
+	} );
+
+	it( 'does not make an empty New tab stand out', async () => {
+		const { container } = await renderList( {
+			'GET enquiries': () => ( {
+				...LIST,
+				counts: { all: 2, new: 0, quoted: 2 },
+			} ),
+		} );
+
+		expect(
+			container.querySelectorAll( '.count.is-attention' )
+		).toHaveLength( 0 );
+	} );
+
+	it( 'reports the unfiltered new-enquiry total upward for the nav badge', async () => {
+		const onNewTotal = jest.fn();
+
+		await renderList(
+			{ 'GET enquiries': () => ( { ...LIST, new_total: 4 } ) },
+			{ onNewTotal }
+		);
+
+		await waitFor( () => expect( onNewTotal ).toHaveBeenCalledWith( 4 ) );
+	} );
+
 	it( 'badges the staging row and only the staging row', async () => {
 		const { container } = await renderList();
 

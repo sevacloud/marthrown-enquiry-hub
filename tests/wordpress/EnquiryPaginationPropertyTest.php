@@ -554,7 +554,8 @@ class EnquiryPaginationPropertyTest extends WP_UnitTestCase {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * The matching identifiers in the order the route should return them: by
+	 * The matching identifiers in the order the route should return them: in
+	 * the "all" view every `new` enquiry first (Requirement 12.16), then by
 	 * `created_at` descending, ties broken by descending identifier
 	 * (Requirement 12.14).
 	 *
@@ -573,9 +574,18 @@ class EnquiryPaginationPropertyTest extends WP_UnitTestCase {
 			}
 		}
 
+		// Requirement 12.16: with no sort supplied, the "all" view puts every
+		// `new` enquiry first. This test never supplies a sort, so the pin is
+		// on exactly when no single status was asked for.
+		$pinned = ! isset( $query['status'] ) || 'all' === $query['status'];
+
 		usort(
 			$matching,
-			function ( array $left, array $right ) {
+			function ( array $left, array $right ) use ( $pinned ) {
+				if ( $pinned && ( 'new' === $left['status'] ) !== ( 'new' === $right['status'] ) ) {
+					return 'new' === $left['status'] ? -1 : 1;
+				}
+
 				if ( $left['created_at'] === $right['created_at'] ) {
 					return (int) $right['id'] - (int) $left['id'];
 				}

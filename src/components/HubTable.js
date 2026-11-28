@@ -31,6 +31,9 @@ import { Spinner, Notice } from '@wordpress/components';
  *                                    the column's `key`.
  * @param {Function} props.rowKey     `( row ) => key`, for React's list key.
  * @param {Function} props.renderCell `( row, column ) => node`.
+ * @param {Function} props.rowClassName Optional `( row ) => string`, for a
+ *                                    row that needs to stand out (a new
+ *                                    enquiry, an unacknowledged booking).
  * @param {boolean}  props.loading    True while the first page is in flight.
  * @param {*}        props.error      Truthy to show the load-error notice.
  * @param {string}   props.errorText  Notice text for `error`.
@@ -47,6 +50,7 @@ export default function HubTable( {
 	rows = [],
 	rowKey,
 	renderCell,
+	rowClassName,
 	loading = false,
 	error = null,
 	errorText = '',
@@ -73,7 +77,19 @@ export default function HubTable( {
 							onClick={ () => onTabChange( tab.key ) }
 						>
 							{ tab.label }
-							<span className="count">{ tab.count || 0 }</span>
+							{ /* A tab flagged `attention` holds work still to do,
+							     so its count is filled rather than grey while it
+							     is above zero. The words say so too, for anyone
+							     who cannot see the colour. */ }
+							<span
+								className={ `count${
+									tab.attention && tab.count > 0
+										? ' is-attention'
+										: ''
+								}` }
+							>
+								{ tab.count || 0 }
+							</span>
 						</button>
 					) ) }
 				</div>
@@ -112,7 +128,13 @@ export default function HubTable( {
 						</tr>
 					) }
 					{ rows.map( ( row ) => (
-						<tr key={ rowKey( row ) }>
+						<tr
+							key={ rowKey( row ) }
+							className={
+								( rowClassName && rowClassName( row ) ) ||
+								undefined
+							}
+						>
 							{ columns.map( ( column ) => (
 								<td key={ column.key }>
 									{ renderCell( row, column ) }
