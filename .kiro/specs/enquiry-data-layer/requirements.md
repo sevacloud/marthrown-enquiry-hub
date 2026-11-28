@@ -445,3 +445,20 @@ These points were confirmed with the product owner and are treated as fixed inpu
 18. WHEN the Enquiry_API applies an enquiry edit request holding values equal to the Enquiry's stored values for every field present in that request, THE Enquiry_Store SHALL leave `updated_at` unchanged and THE History_Recorder SHALL record no history entry (idempotence property).
 19. THE Enquiry_API SHALL register the enquiry edit route with `Auth::rest_permission` as its permission callback and SHALL require a valid WordPress REST nonce in the `X-WP-Nonce` header for that route, under every criterion in Requirement 16.
 20. THE Enquiry Hub SHALL provide a control that opens an edit form holding the stored field values of the displayed Enquiry and a control that submits that form to the enquiry edit route.
+
+### Requirement 20: Booking Acknowledgement
+
+*(Added 28 Nov 2026.)*
+
+**User Story:** As a member of the management team, I want new bookings to stay at the top of the bookings list until someone has looked at them, so that no booking goes unnoticed. WP Booking System auto-accepts accommodation bookings, so its own Pending status cannot tell us what is new.
+
+#### Acceptance Criteria
+
+1. THE Schema_Manager SHALL create a `{prefix}meh_booking_ack` table holding one row per acknowledged booking, with the booking identifier (unique), `acknowledged_at` and `acknowledged_by` (WordPress user identifier, `0` for the system), through a schema version increment and a migration step that drops no table, column or row.
+2. WHEN the migration step of criterion 1 runs, or the schema is installed for the first time, THE Schema_Manager SHALL record every WP Booking System booking existing at that moment as acknowledged by the system, and SHALL record that moment as a baseline so that a booking created on or before it counts as acknowledged even where WP Booking System could not be read at that moment. Running the step again SHALL change nothing.
+3. WHEN the Booking_Creator creates a booking from an Enquiry, THE Booking_Creator SHALL record that booking as acknowledged by the system.
+4. THE Bookings API SHALL expose `POST /bookings/{id}/acknowledge`, registered with `Auth::rest_permission` and requiring a valid `X-WP-Nonce`, which records the booking as acknowledged by the calling user and answers 200; WHEN the booking is already acknowledged, it SHALL answer 200 with the first acknowledgement's time and user and change nothing; IF the booking does not exist, THEN it SHALL answer 404. Acknowledging SHALL write nothing to any WP Booking System table.
+5. THE Bookings API SHALL return `acknowledged` and `acknowledged_at` on every booking row, and SHALL list every unacknowledged booking before every acknowledged one, the unacknowledged ones ordered by WP Booking System `date_created`, most recent first, the rest in the order otherwise used.
+6. A booking with status `trash` SHALL never count as unacknowledged.
+7. THE Bookings API SHALL return the number of unacknowledged bookings as `counts.unacknowledged`, and THE Enquiry_Hub SHALL show that number on the navigation item leading to the bookings list and in the bookings list header whenever it is above zero, SHALL highlight each unacknowledged row and label it "New", and SHALL offer an Acknowledge control on it. WHEN that control is used, THE Enquiry_Hub SHALL update the row immediately, keep it in the list, and leave its final position to the next read of the list.
+

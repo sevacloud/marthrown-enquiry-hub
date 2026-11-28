@@ -91,9 +91,19 @@ class SourceWpbs {
 		$colors     = self::calendar_colors( $calendar_ids );
 		$enquiry_id = self::enquiry_calendar_id();
 
-		foreach ( (array) $raw as $booking ) {
-			$row = self::normalize( $booking, $names );
+		$rows = array();
 
+		foreach ( (array) $raw as $booking ) {
+			$rows[] = self::normalize( $booking, $names );
+		}
+
+		// Whether staff have seen each booking, from the plugin's own table
+		// (Requirement 20). One read for the whole set.
+		if ( class_exists( __NAMESPACE__ . '\BookingAck' ) ) {
+			$rows = BookingAck::annotate( $rows );
+		}
+
+		foreach ( $rows as $row ) {
 			// Counts cover both the status tabs and the period tabs, computed
 			// over the whole set so tab totals stay stable as filters change.
 			self::tally( $counts, $row, $today );
@@ -107,6 +117,12 @@ class SourceWpbs {
 
 			unset( $row['haystack'] );
 			$normalized[] = $row;
+		}
+
+		// Unacknowledged bookings first, newest created first, then the order
+		// WPBS returned (Requirement 20.5).
+		if ( class_exists( __NAMESPACE__ . '\BookingAck' ) ) {
+			$normalized = BookingAck::order( $normalized );
 		}
 
 		$total  = count( $normalized );
@@ -177,6 +193,12 @@ class SourceWpbs {
 	 */
 	protected static function tally( &$counts, $row, $today ) {
 		++$counts['all'];
+
+		// Bookings waiting to be acknowledged, for the nav badge. Trashed ones
+		// are already counted as acknowledged by BookingAck::annotate().
+		if ( array_key_exists( 'acknowledged', $row ) && ! $row['acknowledged'] ) {
+			++$counts['unacknowledged'];
+		}
 		$counts[ $row['status'] ] = ( $counts[ $row['status'] ] ?? 0 ) + 1;
 
 		$period = self::period_of( $row, $today );
@@ -245,6 +267,9 @@ class SourceWpbs {
 			'stay_length'  => self::stay_length( $start_date, $end_date ),
 			'status'       => in_array( $status, self::STATUSES, true ) ? $status : 'pending',
 			'date_created' => $created ? gmdate( 'Y-m-d', strtotime( $created ) ) : '',
+			// The full creation moment, which "newest first" among the bookings
+			// waiting to be acknowledged needs; `date_created` is the day alone.
+			'created_at'   => $created,
 			'view_url'     => add_query_arg(
 				array(
 					'page'        => 'wpbs-calendars',
@@ -556,6 +581,8 @@ class SourceWpbs {
 			'current'  => 0,
 			'upcoming' => 0,
 			'past'     => 0,
+			// Not a tab: how many bookings no one has acknowledged yet.
+			'unacknowledged' => 0,
 		);
 	}
 }

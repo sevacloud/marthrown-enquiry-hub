@@ -589,6 +589,25 @@ Guards in order: WPBS available (503), enquiry exists (404), enquiry not closed 
 
 **The booked range is not confined to the enquiry's candidate ranges.** An earlier guard refused a date the enquirer had not offered, and it refused the case the team meets most often: a range agreed on the telephone a day either side of what was typed into the form, or moved a week to suit another booking. Refusing it left the team creating the booking in WPBS by hand, outside the enquiry it belongs to. The candidate ranges are therefore an affordance of the hub's date control — they are what it offers, and choosing one fills both bounds — rather than a constraint on what may be booked. What remains enforced is that the dates are dates and that the range runs forwards.
 
+### BookingAck (Requirement 20)
+
+```php
+class BookingAck {
+    public static function migrate(): bool;                         // schema step 3: install, baseline, seed
+    public static function acknowledge( int $booking_id, int $user_id ); // array|false, idempotent
+    public static function find_many( array $booking_ids ): array;  // booking_id => row, one query
+    public static function annotate( array $rows ): array;          // adds acknowledged, acknowledged_at
+    public static function order( array $rows ): array;             // unacknowledged first, newest first
+}
+```
+
+WPBS auto-accepts accommodation bookings, so its Pending status cannot say what is new. Acknowledgement is one fact the plugin keeps itself, in `{prefix}meh_booking_ack`; nothing is written to WPBS, and bookings are still read only through `wpbs_get_bookings()`.
+
+- *Migration.* Schema version 3. The step installs the tables (`dbDelta()`, so nothing existing changes), records a baseline moment in the `meh_booking_ack_baseline` option if none is recorded, then `INSERT IGNORE`s a system acknowledgement for every booking `wpbs_get_bookings()` returns, page by page. A first install runs the same step, because the plugin can arrive on a site that already has bookings. A booking created on or before the baseline counts as acknowledged even without a row — the safety net when WPBS could not be read during the step. `Schema` loads `class-booking-ack.php` on demand, so the step works from any entry point.
+- *Reading.* `SourceWpbs::get_bookings()` normalises every booking, passes the set through `annotate()` (one query), tallies `counts.unacknowledged` over the whole set, filters, then `order()`s the filtered rows before paging. `order()` partitions rather than calling `usort()` over everything, because `usort()` is not stable before PHP 8 and the acknowledged rows must keep their order on PHP 7.4. Normalised rows gain `created_at`, the full `date_created`, for "newest first".
+- *Writing.* `POST /bookings/{id}/acknowledge` (`RestBookings::acknowledge()`): 404 when `wpbs_get_booking()` cannot find the id, otherwise `acknowledge()` and 200 with `acknowledged_at` and `acknowledged_by`. The unique key plus `INSERT IGNORE` makes a repeat a no-op that answers with the first acknowledgement. `BookingCreator` acknowledges each booking it creates as the system; a failure there is a `meh_booking_not_acknowledged` warning, not a failed conversion.
+- *UI.* `BookingsManager` highlights unacknowledged rows (same `is-new` treatment as new enquiries), shows "New" beside the id and an Acknowledge button, and a "N to acknowledge" badge in its header. A click marks the row locally at once and POSTs; a failure puts the row back with a notice. The 60-second poll then reorders. The count goes up to `App`, which adds "N new bookings" to the Overview nav item.
+
 ### MigrationRunner
 
 ```php
@@ -622,6 +641,7 @@ Namespace `marthrown-enquiry-hub/v1`. Every route in the table below uses `Auth:
 | Method + route | Purpose | Extra guard |
 | --- | --- | --- |
 | `GET /enquiries` | Paginated, filtered list with per-status counts and `new_total`; `new` enquiries first in the unsorted "all" view; `X-WP-Total` / `X-WP-TotalPages` headers | — |
+| `POST /bookings/{id}/acknowledge` (`RestBookings`) | Mark a booking as seen; idempotent; writes only `meh_booking_ack` (Requirement 20.4) | — |
 | `GET /enquiries/{id}` | Single enquiry: fields, Candidate Date Ranges, terms, notes, history, `crm_sync_state`, `booking_id`, CRM URL, allowed transitions, same-email siblings | — |
 | `POST /enquiries` | Manual enquiry creation from the hub; Manual Validation Profile; 201 with the created enquiry, 400 naming every failing field | — |
 | `PATCH /enquiries/{id}` | Correct stored field values, Candidate Date Ranges and multi-selects; partial body; 200 with the updated enquiry, 400 naming every failing field | `guard_writable()`: 404 unknown, 409 when closed |
@@ -706,6 +726,8 @@ All names are `{$wpdb->prefix}meh_…`; with the default `wp_` prefix the longes
 **`{prefix}meh_enquiry_dates`** — `id` PK, `enquiry_id` (indexed), `start_date DATE` (indexed), `end_date DATE` (indexed), `position TINYINT UNSIGNED`. One row per Candidate Date Range, 1–3 per enquiry, day precision. `position` is the rank — `0` the ideal range, `1` and `2` the alternatives — so reads order by `position ASC, id ASC` and return the list as it was written rather than sorted by date. A single day is a row whose `start_date` and `end_date` are equal.
 
 **`{prefix}meh_enquiry_terms`** — `id` PK, `enquiry_id`, `taxonomy VARCHAR(32)` (`event_type` | `site_exclusivity`), `term VARCHAR(100)`, index on `(enquiry_id, taxonomy)`. 0–20 rows per taxonomy per enquiry (Requirement 1.3): zero rows is a valid state, reached when a manual creation omits that field, and reads return an empty array for it rather than failing.
+
+**`{prefix}meh_booking_ack`** — `id` PK, `booking_id BIGINT UNSIGNED` (unique), `acknowledged_at DATETIME` (site timezone), `acknowledged_by BIGINT UNSIGNED` (`0` = system). One row per WPBS booking a staff member, or the system, has acknowledged (Requirement 20.1). Not a copy of any WPBS data.
 
 **`{prefix}meh_enquiry_notes`** — `id` PK, `enquiry_id` (indexed), `body TEXT`, `author_id BIGINT UNSIGNED`, `created_at DATETIME`.
 
@@ -1145,9 +1167,21 @@ And *for any* sequence of manual enquiry creation requests, of any length, holdi
 
 **Validates: Requirements 12.16, 12.17**
 
+### Property 46: Unacknowledged bookings lead the list, and acknowledging is idempotent
+
+*For any* set of WPBS bookings, *any* baseline and *any* subset acknowledged — once or repeatedly, by any user — through the real route, `GET /bookings` marks a booking unacknowledged exactly when it has no acknowledgement row, is not in the trash and was created after the baseline; lists every unacknowledged booking first, by `date_created` descending with ties by descending id, then the rest in WPBS order; and reports that number as `counts.unacknowledged`. Every acknowledge request answers 200 with the first acknowledgement's time and user, and no WPBS write function is called.
+
+**Validates: Requirements 20.4, 20.5, 20.6, 20.7**
+
+### Property 47: The acknowledgement migration marks existing bookings once and drops nothing
+
+*For any* set of existing bookings and *any* existing enquiry data, upgrading from version 2 — or installing fresh — records version 3 and exactly one system acknowledgement per existing booking, leaves every other table and row unchanged, and a second run of the step changes nothing; a booking created afterwards is unacknowledged.
+
+**Validates: Requirements 20.1, 20.2**
+
 ### Coverage check against the amended requirements
 
-Every acceptance criterion in the amended requirements document is either carried by one of the 45 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
+Every acceptance criterion in the amended requirements document is either carried by one of the 47 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
 
 The webhook-intake criteria land as before: 2.1–2.6 and 2.13 in Property 6; 2.10 in Property 8; 2.11 in Property 9; 2.7, 2.8, 2.9 and 2.12 in the unit and settings tests; 4.1, 5.7 and 5.8 in Property 13; 4.6 and 4.7 in Property 15; 4.8 in the route-registration tests; 16.8 in Property 6; 16.10, 16.11, 16.12, 16.14 and 16.15 in Property 7, with the `hash_equals` half of 16.10 and the Settings warning half of 16.15 in the unit tests; 16.9 in Property 37 and in the route-registration tests; 16.13 in the settings tests.
 

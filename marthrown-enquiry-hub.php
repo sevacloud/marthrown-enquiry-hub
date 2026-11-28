@@ -34,7 +34,7 @@ define( 'MEH_INCLUDES_DIR', MEH_PLUGIN_DIR . 'includes/' );
  * is readable before includes/ loads; `Schema::CURRENT_VERSION` is the value the
  * schema manager itself compares against and the two are kept in step.
  */
-define( 'MEH_DB_VERSION', 2 );
+define( 'MEH_DB_VERSION', 3 );
 
 // Prefix applied to FluentCRM records created by the staging copy so they can
 // be identified and removed before go-live.
@@ -203,6 +203,7 @@ function meh_require_includes() {
 		'class-migration-runner.php',
 
 		// Bookings data layer.
+		'class-booking-ack.php',
 		'class-source-wpbs.php',
 		'class-calendar-reader.php',
 

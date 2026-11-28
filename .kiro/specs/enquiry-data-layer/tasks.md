@@ -6,7 +6,7 @@ Implementation proceeds from the bottom of the stack upward: test tooling, then 
 
 All PHP lives in `c:\git-pers\marthrown-enquiry-hub\includes\` as `class-*.php` files declaring static classes in the `\MarthrownEnquiryHub` namespace, matching the existing plugin convention. Tests live under `tests/` and are excluded from the SFTP deploy.
 
-The design defines 45 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
+The design defines 47 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
 
 ## Tasks
 
@@ -593,10 +593,31 @@ The design defines 45 correctness properties. Each one gets its own property-bas
     - **Validates: Requirements 12.16, 12.17**
   - [x] 21.5 Update Property 30's reference order for the pin, and add Jest tests for the badge, the tab count and the row highlight
 
+- [x] 22. Add booking acknowledgement and pin new bookings (added 28 Nov 2026)
+  - [x] 22.1 Add the `meh_booking_ack` table at schema version 3
+    - `Schema`: table key `booking_ack`, its `CREATE TABLE`, `CURRENT_VERSION` 3 (and `MEH_DB_VERSION`), step 3 and the same step on a first install
+    - `BookingAck::migrate()`: install, record the baseline once, `INSERT IGNORE` a system acknowledgement for every existing booking; drops nothing
+    - _Requirements: 20.1, 20.2_
+  - [x] 22.2 Read and order acknowledgement with the bookings list
+    - `SourceWpbs`: `created_at` on each row, `BookingAck::annotate()` over the whole set, `counts.unacknowledged`, `BookingAck::order()` before paging; trash never new
+    - _Requirements: 20.5, 20.6, 20.7_
+  - [x] 22.3 Add `POST /bookings/{id}/acknowledge`, and acknowledge bookings `BookingCreator` makes
+    - _Requirements: 20.3, 20.4_
+  - [x] 22.4 Update the hub UI
+    - `BookingsManager`: highlighted rows, "New" label, Acknowledge button with an immediate update and a failure notice, "N to acknowledge" header badge; `App`: "N new bookings" on the Overview nav item
+    - _Requirements: 20.7_
+  - [x] 22.5 Write property test for list order and idempotent acknowledgement
+    - **Property 46: Unacknowledged bookings lead the list, and acknowledging is idempotent**
+    - **Validates: Requirements 20.4, 20.5, 20.6, 20.7**
+  - [x] 22.6 Write property test for the migration
+    - **Property 47: The acknowledgement migration marks existing bookings once and drops nothing**
+    - **Validates: Requirements 20.1, 20.2**
+  - [x] 22.7 Update `SchemaUpgradePropertyTest` and `SchemaFactsTest` for the seventh table; add a `BookingCreatorTest` example and Jest tests for the row, the button and the badges
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
-- The 45 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
+- The 47 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
 - Every property test carries the `Feature: enquiry-data-layer, Property N: …` tag comment and runs at least 100 iterations
 - Pure-logic property tests run without WordPress; store, intake, CRM and REST properties run against the wp-env database with the in-memory fakes
 - Checkpoints sit after each layer so a failing property is caught before the next layer builds on it

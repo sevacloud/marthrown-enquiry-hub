@@ -7,12 +7,24 @@
  *
  * The calendar view and per-booking editing remain in the WP Booking System
  * plugin; the "View" link opens the booking there.
+ *
+ * Bookings nobody has acknowledged yet come first (the server orders them),
+ * are highlighted, say "New", and carry an Acknowledge button. A click updates
+ * the row at once and the 60-second poll confirms it; the row stays where it is
+ * until that next read puts it in its normal place (Requirement 20). WPBS
+ * auto-accepts accommodation bookings, which is why its own Pending status
+ * cannot do this job.
  */
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { useState, useEffect, useCallback, useMemo } from '@wordpress/element';
 import { Notice, CheckboxControl } from '@wordpress/components';
 import usePolling from '../hooks/usePolling';
-import { getBookings, getCalendars, bookingsExportUrl } from '../api';
+import {
+	getBookings,
+	getCalendars,
+	bookingsExportUrl,
+	acknowledgeBooking,
+} from '../api';
 import HubTable from './HubTable';
 
 /**
@@ -89,7 +101,7 @@ function StatusPill( { status } ) {
 	);
 }
 
-export default function BookingsManager() {
+export default function BookingsManager( { onUnacknowledged } = {} ) {
 	// Two server-side filters behind one tab strip: the active tab is either a
 	// status or a period, and the other stays at "all" until its own tab is
 	// clicked. `activeTab` is derived from the pair rather than stored
@@ -168,6 +180,51 @@ export default function BookingsManager() {
 	const counts = data && data.counts ? data.counts : {};
 	const available = ! data || data.available !== false;
 
+	// Bookings acknowledged on this screen since the last read, so the row
+	// changes the moment the button is pressed rather than a minute later.
+	const [ acked, setAcked ] = useState( {} );
+	const [ ackError, setAckError ] = useState( '' );
+
+	const isNew = useCallback(
+		( row ) => false === row.acknowledged && ! acked[ row.id ],
+		[ acked ]
+	);
+
+	// The server's count, less the ones acknowledged here that it has not
+	// caught up with yet.
+	const waiting = Math.max(
+		0,
+		( Number( counts.unacknowledged ) || 0 ) -
+			items.filter( ( row ) => false === row.acknowledged && acked[ row.id ] )
+				.length
+	);
+
+	useEffect( () => {
+		if ( onUnacknowledged && data ) {
+			onUnacknowledged( waiting );
+		}
+	}, [ waiting, data, onUnacknowledged ] );
+
+	const acknowledge = ( id ) => {
+		setAckError( '' );
+		setAcked( ( current ) => ( { ...current, [ id ]: true } ) );
+
+		acknowledgeBooking( id ).catch( () => {
+			// Put the row back the way it was, and say so.
+			setAcked( ( current ) => {
+				const next = { ...current };
+				delete next[ id ];
+				return next;
+			} );
+			setAckError(
+				__(
+					'That booking could not be marked as seen. Please try again.',
+					'marthrown-enquiry-hub'
+				)
+			);
+		} );
+	};
+
 	// Every calendar's `color` is its *default* legend colour, and WPBS ships the
 	// same default legend for each new calendar — so reading `c.color` gave every
 	// swatch (and every id pill) the identical blue and the key said nothing. The
@@ -192,6 +249,20 @@ export default function BookingsManager() {
 			<div className="wpbs-plugin-sticky-header">
 				<span className="wpbs-page-heading">
 					{ __( 'Bookings Manager', 'marthrown-enquiry-hub' ) }
+					{ waiting > 0 && (
+						<span className="meh-waiting-badge">
+							{ sprintf(
+								/* translators: %d: number of bookings not yet acknowledged */
+								_n(
+									'%d to acknowledge',
+									'%d to acknowledge',
+									waiting,
+									'marthrown-enquiry-hub'
+								),
+								waiting
+							) }
+						</span>
+					) }
 				</span>
 				<div className="meh-header-actions">
 					{ calendars.length > 0 && (
@@ -232,6 +303,12 @@ export default function BookingsManager() {
 					</button>
 				</div>
 			</div>
+
+			{ ackError && (
+				<Notice status="error" isDismissible={ false }>
+					{ ackError }
+				</Notice>
+			) }
 
 			{ ! available && (
 				<Notice status="warning" isDismissible={ false }>
@@ -317,8 +394,15 @@ export default function BookingsManager() {
 				rows={ items }
 				rowKey={ ( row ) => row.id }
 				renderCell={ ( row, column ) =>
-					renderBookingCell( row, column, calendarColorClass )
+					renderBookingCell(
+						row,
+						column,
+						calendarColorClass,
+						isNew( row ),
+						acknowledge
+					)
 				}
+				rowClassName={ ( row ) => ( isNew( row ) ? 'is-new' : '' ) }
 				loading={ loading && ! data }
 				error={ error }
 				errorText={ __(
@@ -340,9 +424,17 @@ export default function BookingsManager() {
  * @param {Object} row         Listed booking.
  * @param {Object} column      `{ key, label }` from COLUMNS.
  * @param {Object} colorClasses Calendar id => `wpbs-booking-color-*` class.
+ * @param {boolean} isNewRow   Whether nobody has acknowledged it yet.
+ * @param {Function} onAcknowledge Called with the booking id.
  * @return {*} Cell content.
  */
-function renderBookingCell( row, column, colorClasses ) {
+function renderBookingCell(
+	row,
+	column,
+	colorClasses,
+	isNewRow,
+	onAcknowledge
+) {
 	switch ( column.key ) {
 		case 'id':
 			// Coloured by calendar, not by id: the class comes from the calendar's
@@ -352,13 +444,21 @@ function renderBookingCell( row, column, colorClasses ) {
 			// happened to get, unrelated to which calendar it was on. Grouping by
 			// calendar is what makes the colour mean something at a glance.
 			return (
-				<span
-					className={ `wpbs-list-table-id ${
-						colorClasses[ row.calendar_id ] || ''
-					}` }
-				>
-					#{ row.id }
-				</span>
+				<>
+					<span
+						className={ `wpbs-list-table-id ${
+							colorClasses[ row.calendar_id ] || ''
+						}` }
+					>
+						#{ row.id }
+					</span>
+					{ /* Said in words as well as by the row's tint. */ }
+					{ isNewRow && (
+						<span className="meh-new-flag">
+							{ __( 'New', 'marthrown-enquiry-hub' ) }
+						</span>
+					) }
+				</>
 			);
 
 		case 'status':
@@ -367,6 +467,15 @@ function renderBookingCell( row, column, colorClasses ) {
 		case 'actions':
 			return (
 				<span className="meh-row-actions">
+					{ isNewRow && (
+						<button
+							type="button"
+							className="button button-primary"
+							onClick={ () => onAcknowledge( row.id ) }
+						>
+							{ __( 'Acknowledge', 'marthrown-enquiry-hub' ) }
+						</button>
+					) }
 					<a
 						className="button"
 						href={ row.view_url }

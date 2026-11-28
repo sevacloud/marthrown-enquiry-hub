@@ -247,6 +247,21 @@ class BookingCreator {
 
 		$warnings = array();
 
+		// A booking staff made themselves is not news to them, so it never
+		// shows as waiting to be acknowledged (Requirement 20.3). Recorded as the
+		// system (user 0), the same as the bookings marked on upgrade.
+		if ( class_exists( __NAMESPACE__ . '\BookingAck' ) && false === BookingAck::acknowledge( $booking_id, 0 ) ) {
+			$warnings[] = 'meh_booking_not_acknowledged';
+
+			Log::write(
+				'booking: not acknowledged',
+				array(
+					'enquiry_id' => $enquiry_id,
+					'booking_id' => $booking_id,
+				)
+			);
+		}
+
 		// Requirement 14.4: block every day of the range with the calendar's own
 		// `booked` legend item. A calendar with no such item cannot be blocked,
 		// which is a configuration fault worth reporting, not a reason to discard

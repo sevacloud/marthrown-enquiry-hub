@@ -2,7 +2,7 @@
 /**
  * Enquiry Store schema ownership.
  *
- * Creates and upgrades the six `{$wpdb->prefix}meh_` tables that hold
+ * Creates and upgrades the `{$wpdb->prefix}meh_` tables that hold
  * enquiries, candidate dates, multi-select values, notes, history and rejected
  * intake attempts (Requirements 1.1, 1.2, 1.3, 1.7, 1.9, 1.13, 1.15, 1.18).
  *
@@ -42,8 +42,11 @@ class Schema {
 	 *
 	 * Version 2 turned the candidate date table from one row per day into one
 	 * row per date *range* — see `migrate_dates_to_ranges()`.
+	 *
+	 * Version 3 added the booking acknowledgement table and marked every
+	 * booking that already existed as acknowledged — see `BookingAck::migrate()`.
 	 */
-	const CURRENT_VERSION = 2;
+	const CURRENT_VERSION = 3;
 
 	/**
 	 * Component prefix applied after the WordPress table prefix.
@@ -71,6 +74,9 @@ class Schema {
 		'notes'      => 'enquiry_notes',
 		'history'    => 'enquiry_history',
 		'rejections' => 'enquiry_rejections',
+		// Not an enquiry table: which WPBS bookings staff have acknowledged.
+		// Kept here so the Schema manager owns every `meh_` table.
+		'booking_ack' => 'booking_ack',
 	);
 
 	/**
@@ -221,6 +227,13 @@ class Schema {
 				return false;
 			}
 
+			// A first install can land on a site that already holds bookings;
+			// they were made before the hub could show them, so none of them is
+			// new (Requirement 20.2).
+			if ( ! self::apply_step( self::CURRENT_VERSION, self::ack_step() ) ) {
+				return false;
+			}
+
 			return self::record_version();
 		}
 
@@ -275,6 +288,7 @@ class Schema {
 				'table'    => 'dates',
 				'callback' => array( __CLASS__, 'migrate_dates_to_ranges' ),
 			),
+			3 => self::ack_step(),
 		);
 
 		/**
@@ -283,6 +297,26 @@ class Schema {
 		 * @param array $migrations Steps keyed by the version each one produces.
 		 */
 		return (array) apply_filters( 'meh_schema_migrations', $migrations );
+	}
+
+	/**
+	 * The version 3 step: the booking acknowledgement table, with every booking
+	 * that already exists marked acknowledged.
+	 *
+	 * @return array
+	 */
+	protected static function ack_step() {
+		// Loaded on demand so the Schema manager can run its steps from any
+		// entry point — activation, the bootstrap, a test — without that caller
+		// having to know which other class a step lives in.
+		if ( ! class_exists( __NAMESPACE__ . '\\BookingAck' ) ) {
+			require_once __DIR__ . '/class-booking-ack.php';
+		}
+
+		return array(
+			'table'    => 'booking_ack',
+			'callback' => array( __NAMESPACE__ . '\BookingAck', 'migrate' ),
+		);
 	}
 
 	/**
@@ -741,6 +775,7 @@ class Schema {
 		$notes      = self::table( 'notes' );
 		$history    = self::table( 'history' );
 		$rejections = self::table( 'rejections' );
+		$ack        = self::table( 'booking_ack' );
 
 		$schemas = array();
 
@@ -848,6 +883,20 @@ class Schema {
 	PRIMARY KEY  (id),
 	KEY created_at (created_at),
 	KEY email (email)
+) {$charset_collate};";
+
+		// One row per WPBS booking a staff member has acknowledged
+		// (Requirement 20.1). `booking_id` is unique, which is what makes
+		// acknowledging idempotent. `acknowledged_by` 0 means the system did it:
+		// the version 3 step, or a booking the hub itself created by converting
+		// an enquiry. Nothing here is a WPBS table or a copy of one.
+		$schemas['booking_ack'] = "CREATE TABLE {$ack} (
+	id bigint(20) unsigned NOT NULL auto_increment,
+	booking_id bigint(20) unsigned NOT NULL DEFAULT '0',
+	acknowledged_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+	acknowledged_by bigint(20) unsigned NOT NULL DEFAULT '0',
+	PRIMARY KEY  (id),
+	UNIQUE KEY booking_id (booking_id)
 ) {$charset_collate};";
 
 		return $schemas;

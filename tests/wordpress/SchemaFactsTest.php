@@ -102,7 +102,9 @@ class SchemaFactsTest extends WP_UnitTestCase {
 
 		$names = Schema::tables();
 
-		$this->assertCount( 6, $names, 'The Enquiry Store has six tables.' );
+		// Six enquiry tables, plus the booking acknowledgement table
+		// (Requirement 20.1).
+		$this->assertCount( 7, $names, 'The plugin owns seven tables.' );
 
 		foreach ( Schema::TABLES as $key => $unprefixed ) {
 			$expected = $wpdb->prefix . Schema::PREFIX . $unprefixed;

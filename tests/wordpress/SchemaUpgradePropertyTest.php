@@ -99,6 +99,10 @@ class SchemaUpgradePropertyTest extends WP_UnitTestCase {
 			'index' => 'email',
 			'decoy' => 'source',
 		),
+		'booking_ack' => array(
+			'index' => 'booking_id',
+			'decoy' => 'acknowledged_by',
+		),
 	);
 
 	/**
@@ -525,6 +529,11 @@ class SchemaUpgradePropertyTest extends WP_UnitTestCase {
 				'source'     => 'webhook:fixture-' . $index,
 				'is_test'    => 0,
 				'created_at' => self::SEEDED_AT,
+			),
+			'booking_ack' => array(
+				'booking_id'      => 900 + $index,
+				'acknowledged_at' => self::SEEDED_AT,
+				'acknowledged_by' => $index,
 			),
 		);
 
