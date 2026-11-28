@@ -208,6 +208,14 @@
 		background: #e6e6e8;
 		color: #50575e;
 	}
+	/* "Clash" beside an enquiry's dates: white on dark brown, 10:1 (AAA).
+	   Dark and solid so it cannot be mistaken for the pale "new" status
+	   badge. */
+	&--clash {
+		background: #5c3c00;
+		color: #fff;
+		font-weight: 600;
+	}
 	&--test {
 		background: #d63638;
 		color: #fff;
@@ -1410,3 +1418,32 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 		margin-top: 16px;
 	}
 }
+
+/* The date clash banner on an enquiry: dark brown on cream, 8.8:1 (AAA), with
+   a solid bar on the left so it does not rely on its tint alone. */
+.meh-clash-warning {
+	margin: 0 0 12px;
+	padding: 10px 14px;
+	border-left: 4px solid #5c3c00;
+	background: #fcf0d6;
+	color: #5c3c00;
+
+	p {
+		margin: 0 0 6px;
+	}
+
+	ul {
+		margin: 0 0 6px 18px;
+		list-style: disc;
+	}
+
+	a {
+		color: #5c3c00;
+		text-decoration: underline;
+	}
+
+	&__note {
+		font-size: 12px;
+	}
+}
+

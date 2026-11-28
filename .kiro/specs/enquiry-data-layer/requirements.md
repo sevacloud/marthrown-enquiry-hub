@@ -462,3 +462,18 @@ These points were confirmed with the product owner and are treated as fixed inpu
 6. A booking with status `trash` SHALL never count as unacknowledged.
 7. THE Bookings API SHALL return the number of unacknowledged bookings as `counts.unacknowledged`, and THE Enquiry_Hub SHALL show that number on the navigation item leading to the bookings list and in the bookings list header whenever it is above zero, SHALL highlight each unacknowledged row and label it "New", and SHALL offer an Acknowledge control on it. WHEN that control is used, THE Enquiry_Hub SHALL update the row immediately, keep it in the list, and leave its final position to the next read of the list.
 
+### Requirement 21: Date Clash Warnings
+
+*(Added 28 Nov 2026. Decision: warn on clashes only — nothing is blocked and nothing is written to WP Booking System.)*
+
+**User Story:** As a member of the management team, I want to see straight away when an event enquiry's dates clash with a booking or with another enquiry, so that I do not promise the same dates twice.
+
+#### Acceptance Criteria
+
+1. THE Settings screen SHALL offer a "Calendars checked for clashes" setting listing the WP Booking System calendars. WHILE the setting has never been saved, THE Enquiry Hub SHALL check the calendars whose names begin with "Full Site" or "Top Site", matched case-insensitively.
+2. FOR each Candidate Date Range of an Enquiry, THE Enquiry_API SHALL find every WP Booking System booking on a checked calendar with status `pending` or `accepted` whose dates overlap that range, and every other Enquiry holding `new`, `contacted` or `quoted` with a Candidate Date Range overlapping that range.
+3. Overlap SHALL include both the start day and the end day, so that a range starting on the day another ends is a clash.
+4. THE Enquiry_API SHALL leave out the Enquiry itself, the booking recorded as that Enquiry's `booking_id`, every booking in the trash, and every Enquiry holding `converted`, `lost` or `closed`.
+5. THE single-enquiry route SHALL return the clashes found as `clashes`, each naming whether it is a booking or an enquiry, its identifier, its dates, its status, the calendar or enquirer name, and which of the Enquiry's Candidate Date Ranges it overlaps; THE list route SHALL return `has_clash` on every row; THE Enquiry Hub SHALL show a warning banner naming each clash on the Enquiry and a "Clash" badge on its list row, with colours meeting WCAG AA contrast at least and AAA where possible.
+6. A clash SHALL NOT disable, hide or refuse any status transition, edit or conversion, and finding clashes SHALL write nothing to any table.
+

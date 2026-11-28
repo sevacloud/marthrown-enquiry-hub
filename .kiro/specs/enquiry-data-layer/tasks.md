@@ -6,7 +6,7 @@ Implementation proceeds from the bottom of the stack upward: test tooling, then 
 
 All PHP lives in `c:\git-pers\marthrown-enquiry-hub\includes\` as `class-*.php` files declaring static classes in the `\MarthrownEnquiryHub` namespace, matching the existing plugin convention. Tests live under `tests/` and are excluded from the SFTP deploy.
 
-The design defines 47 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
+The design defines 49 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
 
 ## Tasks
 
@@ -614,10 +614,28 @@ The design defines 47 correctness properties. Each one gets its own property-bas
     - **Validates: Requirements 20.1, 20.2**
   - [x] 22.7 Update `SchemaUpgradePropertyTest` and `SchemaFactsTest` for the seventh table; add a `BookingCreatorTest` example and Jest tests for the row, the button and the badges
 
+- [x] 23. Add date clash warnings to event enquiries (added 28 Nov 2026)
+  - [x] 23.1 Implement `ClashDetector`
+    - Pure `overlaps()` and `match()`; `for_enquiries()` with one WPBS read and one enquiry query; `calendar_ids()` from the `meh_clash_calendars` option or the Full Site / Top Site default; a code note that synced "unavailable" days can show as clashes
+    - _Requirements: 21.1, 21.2, 21.3, 21.4_
+  - [x] 23.2 Add the "Calendars checked for clashes" setting
+    - _Requirements: 21.1_
+  - [x] 23.3 Return `clashes` from the single-enquiry route and `has_clash` from the list route
+    - _Requirements: 21.5_
+  - [x] 23.4 Update the hub UI: `ClashWarning` banner on the enquiry, "Clash" badge in the list, nothing disabled (AAA contrast)
+    - _Requirements: 21.5, 21.6_
+  - [x] 23.5 Write property test for the clash rule
+    - **Property 48: Date clashes are exactly the inclusive overlaps that count**
+    - **Validates: Requirements 21.2, 21.3, 21.4**
+  - [x] 23.6 Write property test for the routes
+    - **Property 49: The enquiry routes report clashes from real data and never block**
+    - **Validates: Requirements 21.1, 21.2, 21.4, 21.5, 21.6**
+  - [x] 23.7 Jest tests for the banner, the badge and that no action is disabled
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
-- The 47 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
+- The 49 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
 - Every property test carries the `Feature: enquiry-data-layer, Property N: …` tag comment and runs at least 100 iterations
 - Pure-logic property tests run without WordPress; store, intake, CRM and REST properties run against the wp-env database with the in-memory fakes
 - Checkpoints sit after each layer so a failing property is caught before the next layer builds on it

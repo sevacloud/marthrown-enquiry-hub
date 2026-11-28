@@ -162,6 +162,24 @@ describe( 'EnquiryManager', () => {
 		await waitFor( () => expect( onNewTotal ).toHaveBeenCalledWith( 4 ) );
 	} );
 
+	it( 'shows a Clash badge on a row whose dates clash, and only there', async () => {
+		const { container } = await renderList( {
+			'GET enquiries': () => ( {
+				...LIST,
+				items: [
+					{ ...LIST.items[ 0 ], has_clash: true },
+					{ ...LIST.items[ 1 ], has_clash: false },
+				],
+			} ),
+		} );
+
+		const badges = [ ...container.querySelectorAll( '.meh-badge--clash' ) ];
+
+		expect( badges ).toHaveLength( 1 );
+		expect( badges[ 0 ].textContent ).toBe( 'Clash' );
+		expect( badges[ 0 ].closest( 'tr' ).textContent ).toContain( 'Ada Lovelace' );
+	} );
+
 	it( 'badges the staging row and only the staging row', async () => {
 		const { container } = await renderList();
 
