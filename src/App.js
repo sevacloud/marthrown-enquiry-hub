@@ -71,6 +71,11 @@ export default function App() {
 	// it polls, for the badge on the Overview nav item (Requirement 12.18). The
 	// Overview is where the enquiry list lives, so that is the item it marks.
 	const [ newEnquiries, setNewEnquiries ] = useState( 0 );
+
+	// How many bookings nobody has acknowledged yet, reported by the bookings
+	// list, for a second badge on the same item — the bookings list lives in
+	// the Overview too (Requirement 20.7).
+	const [ newBookings, setNewBookings ] = useState( 0 );
 	const data = window.mehData || {};
 	const view = route.view;
 
@@ -291,6 +296,21 @@ export default function App() {
 												) }
 											/>
 										) }
+									{ 'overview' === item.key &&
+										newBookings > 0 && (
+											<NavBadge
+												text={ sprintf(
+													/* translators: %d: number of bookings not yet acknowledged */
+													_n(
+														'%d new booking',
+														'%d new bookings',
+														newBookings,
+														'marthrown-enquiry-hub'
+													),
+													newBookings
+												) }
+											/>
+										) }
 								</button>
 							</li>
 						) ) }
@@ -404,7 +424,9 @@ export default function App() {
 								/>
 							</div>
 							<div className="meh-section">
-								<BookingsManager />
+								<BookingsManager
+									onUnacknowledged={ setNewBookings }
+								/>
 							</div>
 						</>
 					) }

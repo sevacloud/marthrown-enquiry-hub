@@ -254,10 +254,26 @@ export async function getBookings( params = {} ) {
 	return {
 		items: body.items || [],
 		counts: body.counts || {},
+		// How many bookings nobody has acknowledged yet, over the whole set.
+		unacknowledged: Number( ( body.counts || {} ).unacknowledged ) || 0,
 		available: body.available !== false,
 		total: intHeader( response, 'X-WP-Total', 0 ),
 		totalPages: intHeader( response, 'X-WP-TotalPages', 1 ),
 	};
+}
+
+/**
+ * Mark one booking as seen by staff. Idempotent: a second call answers with the
+ * first acknowledgement.
+ *
+ * @param {number} id WPBS booking id.
+ * @return {Promise<{id: number, acknowledged: boolean, acknowledged_at: string, acknowledged_by: number}>}
+ */
+export function acknowledgeBooking( id ) {
+	return apiFetch( {
+		path: `bookings/${ id }/acknowledge`,
+		method: 'POST',
+	} );
 }
 
 /**

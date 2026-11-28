@@ -366,7 +366,25 @@
 	line-height: 1.6;
 }
 
-/* A row still waiting for someone — a new enquiry. A pale cream with the
+/* "New" beside a booking id, and the "2 to acknowledge" count in the
+   bookings header: the same rust and white as the nav badge, 8.7:1. In the
+   green header bar the badge sits on its own colour, so its contrast with the
+   bar does not carry any meaning. */
+.meh-new-flag,
+.meh-waiting-badge {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 0 7px;
+	border-radius: 999px;
+	background: #8a2a0a;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.7;
+	vertical-align: middle;
+}
+
+/* A row still waiting for someone — a new enquiry or an unacknowledged booking. A pale cream with the
    table's dark text is 14:1, and the rust bar on the left marks it without
    relying on the tint alone. */
 .meh-table tbody tr.is-new > td {

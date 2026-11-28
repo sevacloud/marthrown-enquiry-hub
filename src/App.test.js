@@ -608,3 +608,28 @@ describe( 'App new-enquiry badge', () => {
 		);
 	} );
 } );
+
+describe( 'App new-booking badge', () => {
+	it( 'shows how many bookings wait to be acknowledged on the Overview nav item', async () => {
+		apiFetch.mockImplementation(
+			respondWith( {
+				...HANDLERS,
+				'GET bookings': () => ( {
+					items: [],
+					counts: { all: 2, unacknowledged: 2 },
+					available: true,
+				} ),
+			} )
+		);
+
+		render( <App /> );
+
+		await waitFor( () =>
+			expect( screen.getByText( '2 new bookings' ) ).toBeTruthy()
+		);
+
+		expect(
+			screen.getByText( '2 new bookings' ).closest( 'button' ).textContent
+		).toContain( 'Overview' );
+	} );
+} );

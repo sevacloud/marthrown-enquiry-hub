@@ -68,6 +68,7 @@ class BookingCreatorTest extends WP_UnitTestCase {
 		require_once MEH_INCLUDES_DIR . 'class-history-recorder.php';
 		require_once MEH_INCLUDES_DIR . 'class-lifecycle.php';
 		require_once MEH_INCLUDES_DIR . 'class-staging-marker.php';
+		require_once MEH_INCLUDES_DIR . 'class-booking-ack.php';
 		require_once MEH_INCLUDES_DIR . 'class-source-wpbs.php';
 		require_once MEH_INCLUDES_DIR . 'class-booking-creator.php';
 	}
@@ -179,6 +180,26 @@ class BookingCreatorTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * A booking the hub made by converting an enquiry is already acknowledged,
+	 * by the system (Requirement 20.3).
+	 *
+	 * @return void
+	 */
+	public function test_a_converted_booking_is_already_acknowledged() {
+		$id = $this->seed_enquiry();
+
+		$result = BookingCreator::create_from_enquiry( $id, 1, '2025-08-16' );
+
+		$this->assertIsArray( $result, 'Conversion should succeed.' );
+		$this->assertSame( array(), $result['warnings'] );
+
+		$found = \MarthrownEnquiryHub\BookingAck::find_many( array( $result['booking_id'] ) );
+
+		$this->assertArrayHasKey( $result['booking_id'], $found );
+		$this->assertSame( 0, $found[ $result['booking_id'] ]['acknowledged_by'] );
+	}
+
 	public function test_a_range_outside_the_candidates_is_booked_in_full() {
 		$id = $this->seed_enquiry();
 
