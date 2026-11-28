@@ -995,3 +995,87 @@ describe( 'EnquiryDetail date clash warning (Requirement 21)', () => {
 	} );
 } );
 
+describe( 'EnquiryDetail Open in WPBS step (Requirement 14.18)', () => {
+	const EDIT_URL =
+		'https://example.test/wp-admin/admin.php?page=wpbs-calendars&subpage=edit-calendar&calendar_id=5&booking_id=41';
+
+	it( 'shows the confirmation panel with the booking, calendar, dates, warnings and WPBS button after converting', async () => {
+		let converted = false;
+
+		await renderPanel( TOP_SITE, {
+			'GET calendars': () => ( { available: true, calendars: CALENDARS } ),
+			[ `POST enquiries/${ TOP_SITE.id }/convert` ]: () => {
+				converted = true;
+
+				return {
+				booking: {
+					booking_id: 41,
+					calendar_id: 5,
+					start_date: '2026-05-01',
+					end_date: '2026-05-02',
+					blocked: 0,
+					edit_url: EDIT_URL,
+					warnings: [ 'meh_booking_date_not_blocked' ],
+				},
+				enquiry: { ...TOP_SITE, booking_id: 41, status: 'converted' },
+				};
+			},
+			[ `GET enquiries/${ TOP_SITE.id }` ]: () =>
+				converted
+					? {
+							...TOP_SITE,
+							booking_id: 41,
+							status: 'converted',
+							allowed_transitions: [],
+							booking_url: EDIT_URL,
+							booking_calendar: 'Top Site (Festival)',
+					  }
+					: TOP_SITE,
+		} );
+
+		await createBooking();
+
+		expect( screen.getByText( 'Booking created' ) ).toBeTruthy();
+		expect( screen.getByText( 'Booking number: #41' ) ).toBeTruthy();
+		expect( screen.getByText( 'Calendar: Top Site (Festival)' ) ).toBeTruthy();
+		expect( screen.getByText( 'Dates: 2026-05-01 to 2026-05-02' ) ).toBeTruthy();
+		expect(
+			screen.getByText( 'Add the price and payment details in WPBS.' )
+		).toBeTruthy();
+		expect(
+			screen.getByText(
+				'The dates could not be blocked on the calendar. Please block them in WPBS.'
+			)
+		).toBeTruthy();
+		expect(
+			screen.getByRole( 'link', { name: 'Open booking in WPBS' } ).getAttribute( 'href' )
+		).toBe( EDIT_URL );
+	} );
+
+	it( 'shows the same WPBS link on an enquiry converted earlier', async () => {
+		await renderPanel( {
+			...ENQUIRY,
+			booking_id: 41,
+			status: 'converted',
+			allowed_transitions: [],
+			booking_url: EDIT_URL,
+			booking_calendar: 'Full Site',
+		} );
+
+		expect( screen.queryByText( 'Booking created' ) ).toBeNull();
+		expect( screen.getByText( 'Calendar: Full Site' ) ).toBeTruthy();
+		expect(
+			screen.getByRole( 'link', { name: 'Open booking in WPBS' } ).getAttribute( 'href' )
+		).toBe( EDIT_URL );
+		expect(
+			screen.getByText( 'Add the price and payment details in WPBS.' )
+		).toBeTruthy();
+	} );
+
+	it( 'shows no hand-off panel on an enquiry that is not converted', async () => {
+		const { container } = await renderPanel( ENQUIRY );
+
+		expect( container.querySelector( '.meh-handoff' ) ).toBeNull();
+	} );
+} );
+

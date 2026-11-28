@@ -417,11 +417,14 @@ class BookingCreator {
 	/**
 	 * The WPBS admin URL of one booking.
 	 *
+	 * Public so the single-enquiry route can offer the same "Open booking in
+	 * WPBS" link on an enquiry converted earlier (Requirement 14.18).
+	 *
 	 * @param int $calendar_id Calendar the booking sits on.
 	 * @param int $booking_id  Booking identifier.
 	 * @return string
 	 */
-	protected static function edit_url( $calendar_id, $booking_id ) {
+	public static function edit_url( $calendar_id, $booking_id ) {
 		if ( ! function_exists( 'add_query_arg' ) || ! function_exists( 'admin_url' ) ) {
 			return '';
 		}
