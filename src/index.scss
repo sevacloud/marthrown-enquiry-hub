@@ -1447,3 +1447,36 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	}
 }
 
+/* The step after converting an enquiry: dark text on pale green, 14:1, with a
+   solid green bar. The "Open booking in WPBS" button is white on #05554a,
+   8.7:1 — darker than the hub's usual primary green (5.5:1) so this one reaches
+   AAA. */
+.meh-handoff {
+	margin: 0 0 12px;
+	padding: 10px 14px;
+	border-left: 4px solid #05554a;
+	background: #e6f4f1;
+	color: #1d2327;
+
+	p {
+		margin: 0 0 8px;
+	}
+
+	ul {
+		margin: 0 0 8px 18px;
+		list-style: disc;
+	}
+
+	&__warnings {
+		color: #5c3c00;
+		font-weight: 600;
+	}
+
+	.button.button-primary.meh-handoff__open {
+		background: #05554a;
+		border-color: #05554a;
+		color: #fff;
+		font-weight: 600;
+	}
+}
+

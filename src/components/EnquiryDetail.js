@@ -69,6 +69,7 @@ import {
 } from '../api';
 import EnquiryForm from './EnquiryForm';
 import ClashWarning from './ClashWarning';
+import BookingHandoff from './BookingHandoff';
 import StatusBadge from './StatusBadge';
 
 /**
@@ -155,6 +156,16 @@ export default function EnquiryDetail( {
 	const [ note, setNote ] = useState( '' );
 	const [ calendars, setCalendars ] = useState( [] );
 	const [ calendar, setCalendar ] = useState( '' );
+
+	// The booking a conversion in this panel just made, for the hand-off panel
+	// (Requirement 14.18). Empty until then; an enquiry converted earlier shows
+	// the same panel from its stored `booking_id` and `booking_url`.
+	const [ created, setCreated ] = useState( null );
+
+	// A different enquiry has nothing to do with the booking just made.
+	useEffect( () => {
+		setCreated( null );
+	}, [ enquiryId ] );
 
 	// Which booking range the convert control is on, and the range being typed
 	// when that choice is the custom one. `picked` empty means nothing has been
@@ -504,6 +515,27 @@ export default function EnquiryDetail( {
 				{ onClose && <CloseButton onClose={ onClose } /> }
 			</header>
 
+			{ /* Straight after a conversion: what was made, and the one
+			     button that finishes it in WPBS. On an enquiry converted
+			     earlier, the same panel from what the route stored. */ }
+			{ created ? (
+				<BookingHandoff
+					booking={ created }
+					calendar={ created.calendarName }
+					fresh
+				/>
+			) : (
+				bookingId > 0 && (
+					<BookingHandoff
+						booking={ {
+							booking_id: bookingId,
+							edit_url: bookingUrl( enquiry ),
+						} }
+						calendar={ text( enquiry.booking_calendar ) }
+					/>
+				)
+			) }
+
 			{ /* A warning only — nothing below is disabled by it. */ }
 			<ClashWarning clashes={ enquiry.clashes } />
 
@@ -763,11 +795,24 @@ export default function EnquiryDetail( {
 											bookingStart,
 											bookingEnd || bookingStart
 										),
-									() =>
-										__(
+									( result ) => {
+										setCreated(
+											result && result.booking
+												? {
+														...result.booking,
+														calendarName: calendarName(
+															calendars,
+															result.booking.calendar_id
+														),
+												  }
+												: null
+										);
+
+										return __(
 											'The booking was created.',
 											'marthrown-enquiry-hub'
-										)
+										);
+									}
 								) }
 							>
 								{ __(
@@ -1289,6 +1334,21 @@ function terms( values ) {
 	return selected.length > 0
 		? selected.join( ', ' )
 		: __( 'None selected', 'marthrown-enquiry-hub' );
+}
+
+/**
+ * A calendar's name from the list the convert control loaded.
+ *
+ * @param {Array}  calendars `{ id, name }[]`.
+ * @param {number} id        Calendar id.
+ * @return {string} Name, or '' when it is not in the list.
+ */
+function calendarName( calendars, id ) {
+	const found = ( Array.isArray( calendars ) ? calendars : [] ).find(
+		( entry ) => Number( entry.id ) === Number( id )
+	);
+
+	return found ? String( found.name || '' ) : '';
 }
 
 /**

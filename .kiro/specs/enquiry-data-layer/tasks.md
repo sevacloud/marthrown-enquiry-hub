@@ -632,6 +632,14 @@ The design defines 49 correctness properties. Each one gets its own property-bas
     - **Validates: Requirements 21.1, 21.2, 21.4, 21.5, 21.6**
   - [x] 23.7 Jest tests for the banner, the badge and that no action is disabled
 
+- [x] 24. Show an Open in WPBS step after converting an enquiry (added 28 Nov 2026)
+  - [x] 24.1 Return `booking_url` and `booking_calendar` from the single-enquiry route; make `BookingCreator::edit_url()` public
+    - _Requirements: 14.18_
+  - [x] 24.2 Add `BookingHandoff`: booking number, calendar, dates, warnings, the payment line and the "Open booking in WPBS" button, after a conversion and on converted enquiries (AAA contrast)
+    - _Requirements: 14.18_
+  - [x] 24.3 Jest tests for the panel and the link; a `wordpress` suite example for `booking_url`
+    - _Requirements: 14.18_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP

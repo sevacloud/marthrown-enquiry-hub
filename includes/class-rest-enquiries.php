@@ -2000,6 +2000,15 @@ class RestEnquiries {
 			Lifecycle::closed_from_many( array( $id ) )
 		);
 
+		// Where to finish a converted enquiry's booking — price and payment are
+		// added by hand in WPBS (Requirement 14.18). Read through the WPBS API,
+		// because the edit screen needs the calendar and the enquiry stores only
+		// the booking id. Empty when WPBS cannot say.
+		$booking = self::linked_booking( isset( $enquiry['booking_id'] ) ? (int) $enquiry['booking_id'] : 0 );
+
+		$enquiry['booking_url']      = $booking['url'];
+		$enquiry['booking_calendar'] = $booking['calendar'];
+
 		// What the enquiry's dates overlap — bookings on the checked calendars
 		// and other enquiries still being worked on. A warning only: nothing
 		// here stops a transition or a conversion (Requirement 21).
@@ -2009,6 +2018,37 @@ class RestEnquiries {
 		}
 
 		return $enquiry;
+	}
+
+	/**
+	 * The edit URL and calendar name of a converted enquiry's booking.
+	 *
+	 * @param int $booking_id Booking id, 0 for none.
+	 * @return array{url:string,calendar:string}
+	 */
+	protected static function linked_booking( $booking_id ) {
+		$none = array(
+			'url'      => '',
+			'calendar' => '',
+		);
+
+		if ( $booking_id <= 0 || ! function_exists( 'wpbs_get_booking' ) || ! class_exists( __NAMESPACE__ . '\BookingCreator' ) ) {
+			return $none;
+		}
+
+		$booking = wpbs_get_booking( $booking_id );
+
+		if ( ! is_object( $booking ) || ! method_exists( $booking, 'get' ) ) {
+			return $none;
+		}
+
+		$calendar_id = (int) $booking->get( 'calendar_id' );
+		$names       = class_exists( __NAMESPACE__ . '\SourceWpbs' ) && SourceWpbs::available() ? SourceWpbs::calendar_names() : array();
+
+		return array(
+			'url'      => BookingCreator::edit_url( $calendar_id, $booking_id ),
+			'calendar' => isset( $names[ $calendar_id ] ) ? (string) $names[ $calendar_id ] : '',
+		);
 	}
 
 	/**
