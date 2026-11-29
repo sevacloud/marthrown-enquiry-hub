@@ -302,6 +302,8 @@ class EnquiryQuery {
 }
 ```
 
+**Event type** (Requirements 12.4, 12.19). `event_type` lives in `meh_enquiry_terms`, so both the filter and the search use an EXISTS subquery on that table (`terms_exists()`, alias `t`, token `{{terms}}` that `EnquiryStore::query_tables()` replaces), with the value bound: `t.term = %s` for the filter, `t.term LIKE %s` as one more alternative inside the search. `EnquiryStore::terms_in_use()` returns the distinct stored types for the filter dropdown, sent as `event_types` on the list response; offering the types in use rather than the configured vocabulary means a type since removed from Settings can still be found. The CSV export already carried the event type and now passes `event_type` through.
+
 **New enquiries first** (Requirements 12.16, 12.17). `normalise()` carries a `pin_new` flag: an explicit `pin_new` wins, otherwise it is true unless the raw arguments supplied an `orderby` or `order`. It is decided from the raw set because normalisation fills in the default sort, after which a chosen `created_at desc` and an absent one look the same; carrying the decision in the normalised set keeps `normalise()` idempotent. When `pins_new()` holds — `pin_new` and `status = all` — `order()` prepends one key, `CASE WHEN e.status = 'new' THEN 0 ELSE 1 END ASC`, ahead of the usual `created_at` and `id` keys. One total order, so paging walks it without gaps or repeats. For this to work the list route declares no `default` for `orderby` and `order`: an absent sort has to reach the builder as absent.
 
 `normalise()` sorts and canonicalises the argument set, which is what makes two differently-ordered parameter sets produce identical SQL. Every value goes into `bindings` for `$wpdb->prepare()`; no submitted value is concatenated into SQL. A lone `date_from` or `date_to` produces no Candidate Date Range join and adds a warning naming the missing parameter. When both are present the join tests **overlap**, not containment — `d.end_date >= date_from AND d.start_date <= date_to` — so a range that begins before the window and ends inside it matches, which is the answer someone scanning a month of the diary wants.
@@ -1224,9 +1226,21 @@ And *for any* sequence of manual enquiry creation requests, of any length, holdi
 
 **Validates: Requirements 3.6, 3.19**
 
+### Property 51: The enquiry list shows, filters and searches by event type
+
+*For any* enquiries holding any event types (none included), the list route returns each row's `event_type` as stored; filtering by a type returns exactly the enquiries holding it, ignoring case, with `new` enquiries still first; searching for a type's text finds every enquiry holding it; and `event_types` is the distinct stored types A to Z.
+
+**Validates: Requirements 12.4, 12.16, 12.19**
+
+### Property 52: The event type filter and search are bound and appear exactly when asked for
+
+*For any* event type value (adversarial ones included), search term and status, `EnquiryQuery::build()` adds one EXISTS on the terms table for a non-empty `event_type` and one inside the search for a non-empty `s`, every placeholder has exactly one binding, and no submitted value appears in the SQL text.
+
+**Validates: Requirements 12.4, 12.19, 3.10**
+
 ### Coverage check against the amended requirements
 
-Every acceptance criterion in the amended requirements document is either carried by one of the 50 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
+Every acceptance criterion in the amended requirements document is either carried by one of the 52 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
 
 The webhook-intake criteria land as before: 2.1–2.6 and 2.13 in Property 6; 2.10 in Property 8; 2.11 in Property 9; 2.7, 2.8, 2.9 and 2.12 in the unit and settings tests; 4.1, 5.7 and 5.8 in Property 13; 4.6 and 4.7 in Property 15; 4.8 in the route-registration tests; 16.8 in Property 6; 16.10, 16.11, 16.12, 16.14 and 16.15 in Property 7, with the `hash_equals` half of 16.10 and the Settings warning half of 16.15 in the unit tests; 16.9 in Property 37 and in the route-registration tests; 16.13 in the settings tests.
 

@@ -646,8 +646,20 @@ class EnquiryStoreBindingPropertyTest extends WP_UnitTestCase {
 		$ids = array();
 
 		foreach ( $rows as $id => $row ) {
+			// The five columns, then the event type values, which the search
+			// covers too (Requirement 12.4, as amended for 12.19).
+			$haystacks = array();
+
 			foreach ( self::SEARCH_FIELDS as $field ) {
-				if ( false !== stripos( (string) $row[ $field ], (string) $term ) ) {
+				$haystacks[] = (string) $row[ $field ];
+			}
+
+			foreach ( isset( $row['event_type'] ) ? (array) $row['event_type'] : array() as $type ) {
+				$haystacks[] = (string) $type;
+			}
+
+			foreach ( $haystacks as $haystack ) {
+				if ( false !== stripos( $haystack, (string) $term ) ) {
 					$ids[] = (int) $id;
 					break;
 				}
@@ -676,7 +688,7 @@ class EnquiryStoreBindingPropertyTest extends WP_UnitTestCase {
 	private function matchingIds( $term ) {
 		global $wpdb;
 
-		$built = EnquiryQuery::build( array( 's' => $term ), array( 'dates' => Schema::table( 'dates' ) ) );
+		$built = EnquiryQuery::build( array( 's' => $term ), array( 'dates' => Schema::table( 'dates' ), 'terms' => Schema::table( 'terms' ) ) );
 		$alias = EnquiryQuery::ALIAS;
 
 		$this->assertNotEmpty( $built['bindings'], 'A search term should travel as a binding, not as SQL.' );

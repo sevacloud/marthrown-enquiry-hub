@@ -32,6 +32,7 @@ export async function getEnquiries( params = {} ) {
 		items: body.items || [],
 		counts: body.counts || {},
 		newTotal: Number( body.new_total ) || 0,
+		eventTypes: Array.isArray( body.event_types ) ? body.event_types : [],
 		warnings: body.warnings || [],
 		...paging( body, response ),
 	};

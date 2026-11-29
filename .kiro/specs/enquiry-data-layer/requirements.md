@@ -281,7 +281,7 @@ These points were confirmed with the product owner and are treated as fixed inpu
 1. THE Enquiry_API SHALL expose a route returning a paginated list of Enquiries read from the Enquiry_Store.
 2. WHEN a `status` parameter matching a recognised status is supplied, THE Enquiry_API SHALL return only Enquiries holding that status.
 3. WHEN a `status` parameter equal to `all` is supplied, THE Enquiry_API SHALL return Enquiries of every status.
-4. WHEN a search term is supplied, THE Enquiry_API SHALL return only Enquiries whose `first_name`, `last_name`, `email`, `phone` or `message` contains that term, matched case-insensitively.
+4. WHEN a search term is supplied, THE Enquiry_API SHALL return only Enquiries whose `first_name`, `last_name`, `email`, `phone` or `message`, or one of whose `event_type` values, contains that term, matched case-insensitively. *(Event type added 28 Nov 2026.)*
 5. WHEN a `from` date is supplied, THE Enquiry_API SHALL return only Enquiries whose `created_at` date is that date or later.
 6. WHEN a `to` date is supplied, THE Enquiry_API SHALL return only Enquiries whose `created_at` date is that date or earlier.
 7. WHEN both a `date_from` and a `date_to` parameter are supplied, THE Enquiry_API SHALL return only Enquiries holding at least one Candidate Date Range that overlaps that range inclusive.
@@ -296,6 +296,7 @@ These points were confirmed with the product owner and are treated as fixed inpu
 16. WHEN no sort parameter is supplied and the `status` parameter is absent or `all`, THE Enquiry_API SHALL return every Enquiry holding `new` before every Enquiry holding any other status, each group ordered by `created_at`, most recent first, with a deterministic tie-break, so that no Enquiry appears on two pages or on none. The hub's Overview list and the enquiry CSV export use the same order. *(Added 28 Nov 2026: new enquiries sit at the top until they are actioned.)*
 17. WHEN an `orderby` or `order` parameter is supplied, or the `status` parameter names a single status, THE Enquiry_API SHALL apply no `new`-first ordering and SHALL order as criterion 14 describes or as the supplied sort parameters direct.
 18. THE Enquiry_API SHALL return, alongside the list, `new_total`: the number of stored Enquiries holding `new` under no filter, and THE Enquiry_Hub SHALL show that number on the navigation item that leads to the enquiry list whenever it is above zero, and SHALL make the `new` tab's count stand out while it is above zero.
+19. THE Enquiry Hub SHALL show an "Event type" column beside the name in the enquiry list, holding the Enquiry's `event_type` values in plain words exactly as stored (so a free-text "Other" answer shows its own text), joined with commas, or a dash announced as "Not given" when there are none; WHEN an `event_type` parameter is supplied, THE Enquiry_API SHALL return only Enquiries holding that event type, matched whole and case-insensitively, keeping the order of criteria 14 and 16; THE Enquiry_API SHALL return alongside the list `event_types`, the distinct stored event type values A to Z, which THE Enquiry Hub SHALL offer as an event type filter; and THE enquiry CSV export SHALL honour the filter and include the event type. The column is not sortable, as no list column is. *(Added 28 Nov 2026.)*
 
 ### Requirement 13: Single Enquiry View
 

@@ -24,7 +24,7 @@ import { __ } from '@wordpress/i18n';
 import { CheckboxControl } from '@wordpress/components';
 import DateRangeInputs from './DateRangeInputs';
 
-export default function EnquiryFilters( { filters, onChange } ) {
+export default function EnquiryFilters( { filters, onChange, eventTypes = [] } ) {
 	const update = ( key ) => ( value ) =>
 		onChange( { ...filters, [ key ]: value, page: 1 } );
 
@@ -33,12 +33,31 @@ export default function EnquiryFilters( { filters, onChange } ) {
 			<input
 				type="search"
 				placeholder={ __(
-					'Name, email, phone, note',
+					'Name, email, phone, note, event type',
 					'marthrown-enquiry-hub'
 				) }
 				value={ filters.s || '' }
 				onChange={ ( e ) => update( 's' )( e.target.value ) }
 			/>
+			{ /* The event types stored on any enquiry, A to Z, so a type
+			     since removed from Settings can still be found
+			     (Requirement 12.19). */ }
+			<label className="meh-date-label">
+				{ __( 'Event type', 'marthrown-enquiry-hub' ) }
+				<select
+					value={ filters.event_type || '' }
+					onChange={ ( e ) => update( 'event_type' )( e.target.value ) }
+				>
+					<option value="">
+						{ __( 'All event types', 'marthrown-enquiry-hub' ) }
+					</option>
+					{ eventTypes.map( ( type ) => (
+						<option key={ type } value={ type }>
+							{ type }
+						</option>
+					) ) }
+				</select>
+			</label>
 			{ /* Each pair keeps its end on or after its start, and says
 			     so if it is not (Requirement 3.20). */ }
 			<DateRangeInputs

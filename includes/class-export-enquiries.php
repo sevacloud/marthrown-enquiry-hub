@@ -57,6 +57,7 @@ class ExportEnquiries {
 					'to'        => isset( $filters['to'] ) ? $filters['to'] : '',
 					'date_from' => isset( $filters['date_from'] ) ? $filters['date_from'] : '',
 					'date_to'   => isset( $filters['date_to'] ) ? $filters['date_to'] : '',
+					'event_type' => isset( $filters['event_type'] ) ? $filters['event_type'] : '',
 					'hide_test' => ! empty( $filters['hide_test'] ) ? '1' : '',
 				)
 			)
@@ -87,6 +88,7 @@ class ExportEnquiries {
 			'to'        => isset( $_GET['to'] ) ? sanitize_text_field( wp_unslash( $_GET['to'] ) ) : '',
 			'date_from' => isset( $_GET['date_from'] ) ? sanitize_text_field( wp_unslash( $_GET['date_from'] ) ) : '',
 			'date_to'   => isset( $_GET['date_to'] ) ? sanitize_text_field( wp_unslash( $_GET['date_to'] ) ) : '',
+			'event_type' => isset( $_GET['event_type'] ) ? sanitize_text_field( wp_unslash( $_GET['event_type'] ) ) : '',
 			'hide_test' => ! empty( $_GET['hide_test'] ),
 			'page'      => 1,
 			'per_page'  => 100000,

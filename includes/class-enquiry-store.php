@@ -1003,7 +1003,7 @@ class EnquiryStore {
 		global $wpdb;
 
 		$normalised = EnquiryQuery::normalise( $args );
-		$built      = EnquiryQuery::build( $normalised, array( 'dates' => Schema::table( 'dates' ) ) );
+		$built      = EnquiryQuery::build( $normalised, self::query_tables() );
 
 		$table = Schema::table( 'enquiries' );
 		$alias = EnquiryQuery::ALIAS;
@@ -1070,7 +1070,7 @@ class EnquiryStore {
 
 		$args['status'] = EnquiryQuery::STATUS_ALL;
 
-		$built = EnquiryQuery::build( $args, array( 'dates' => Schema::table( 'dates' ) ) );
+		$built = EnquiryQuery::build( $args, self::query_tables() );
 		$table = Schema::table( 'enquiries' );
 		$alias = EnquiryQuery::ALIAS;
 
@@ -1099,6 +1099,39 @@ class EnquiryStore {
 		}
 
 		return $counts;
+	}
+
+	/**
+	 * The real table names `EnquiryQuery::build()` substitutes for its tokens.
+	 *
+	 * @return array{dates:string,terms:string}
+	 */
+	protected static function query_tables() {
+		return array(
+			'dates' => Schema::table( 'dates' ),
+			'terms' => Schema::table( 'terms' ),
+		);
+	}
+
+	/**
+	 * Every distinct value stored for one multi-select field, A to Z.
+	 *
+	 * Feeds the enquiry list's event type filter, which offers the types in
+	 * use rather than the configured vocabulary, so a type that has since been
+	 * removed from Settings can still be found (Requirement 12.19).
+	 *
+	 * @param string $taxonomy `event_type` or `site_exclusivity`.
+	 * @return string[]
+	 */
+	public static function terms_in_use( $taxonomy ) {
+		global $wpdb;
+
+		$table = Schema::table( 'terms' );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT term FROM {$table} WHERE taxonomy = %s AND term <> '' ORDER BY term ASC", (string) $taxonomy ) );
+
+		return array_values( array_map( 'strval', (array) $rows ) );
 	}
 
 	/**

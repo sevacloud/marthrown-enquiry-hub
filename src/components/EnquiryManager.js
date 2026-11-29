@@ -90,6 +90,9 @@ const WARNINGS = {
  */
 const COLUMNS = [
 	{ key: 'name', label: __( 'Name', 'marthrown-enquiry-hub' ) },
+	// Beside the name, so the kind of event reads with who it is for
+	// (Requirement 12.19).
+	{ key: 'event_type', label: __( 'Event type', 'marthrown-enquiry-hub' ) },
 	{ key: 'contact', label: __( 'Contact', 'marthrown-enquiry-hub' ) },
 	{
 		key: 'dates',
@@ -150,6 +153,9 @@ export default function EnquiryManager( {
 	const items = data && data.items ? data.items : [];
 	const counts = data && data.counts ? data.counts : {};
 	const warnings = data && data.warnings ? data.warnings : [];
+
+	// The event types stored on any enquiry, for the filter (Requirement 12.19).
+	const eventTypes = data && Array.isArray( data.eventTypes ) ? data.eventTypes : [];
 
 	// How many enquiries are still `new`, whatever this list is filtered to —
 	// the server counts it under no filter — passed up for the nav badge.
@@ -326,6 +332,7 @@ export default function EnquiryManager( {
 						<EnquiryFilters
 							filters={ filters }
 							onChange={ setFilters }
+							eventTypes={ eventTypes }
 						/>
 					}
 					exportUrl={ enquiriesExportUrl( filters ) }
@@ -395,6 +402,9 @@ function renderEnquiryCell( row, column, onOpen ) {
 					) }
 				</>
 			);
+
+		case 'event_type':
+			return eventTypeText( row.event_type );
 
 		case 'contact':
 			return (
@@ -535,4 +545,31 @@ function warningText( warning ) {
  */
 export function enquiryRowClass( row ) {
 	return row && 'new' === row.status ? 'is-new' : '';
+}
+
+/**
+ * An enquiry's event type as the list shows it: the stored value or values in
+ * plain words, exactly as the form sent them (so an "Other" answer shows its
+ * own text), or a dash with a spoken "Not given" when there is none.
+ *
+ * @param {Array|string} raw The row's `event_type`.
+ * @return {JSX.Element|string} Cell content.
+ */
+export function eventTypeText( raw ) {
+	const values = ( Array.isArray( raw ) ? raw : [ raw ] )
+		.map( ( value ) => ( null === value || undefined === value ? '' : String( value ).trim() ) )
+		.filter( ( value ) => '' !== value );
+
+	if ( 0 === values.length ) {
+		return (
+			<>
+				<span aria-hidden="true">—</span>
+				<span className="meh-sr-only">
+					{ __( 'Not given', 'marthrown-enquiry-hub' ) }
+				</span>
+			</>
+		);
+	}
+
+	return values.join( ', ' );
 }

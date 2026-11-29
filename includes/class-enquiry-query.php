@@ -62,6 +62,22 @@ class EnquiryQuery {
 	const DATES_TABLE = '{{dates}}';
 
 	/**
+	 * Placeholder for the multi-select terms table name, on the same terms as
+	 * self::DATES_TABLE.
+	 */
+	const TERMS_TABLE = '{{terms}}';
+
+	/**
+	 * Alias used for the terms table inside its EXISTS subqueries.
+	 */
+	const TERMS_ALIAS = 't';
+
+	/**
+	 * The taxonomy the event type filter and search read (Requirement 12.19).
+	 */
+	const EVENT_TYPE = 'event_type';
+
+	/**
 	 * The `status` value meaning "every status" (Requirement 12.3).
 	 */
 	const STATUS_ALL = 'all';
@@ -107,6 +123,7 @@ class EnquiryQuery {
 	const DEFAULTS = array(
 		'date_from' => '',
 		'date_to'   => '',
+		'event_type' => '',
 		'from'      => '',
 		'hide_test' => false,
 		'order'     => 'desc',
@@ -157,6 +174,7 @@ class EnquiryQuery {
 		$normalised = array(
 			'date_from' => self::to_date( self::arg( $args, 'date_from' ) ),
 			'date_to'   => self::to_date( self::arg( $args, 'date_to' ) ),
+			'event_type' => self::to_search( self::arg( $args, 'event_type' ) ),
 			'from'      => self::to_date( self::arg( $args, 'from' ) ),
 			'hide_test' => self::to_bool( self::arg( $args, 'hide_test' ) ),
 			'order'     => self::to_order( self::arg( $args, 'order' ) ),
@@ -214,6 +232,11 @@ class EnquiryQuery {
 				$bindings[] = $like;
 			}
 
+			// The event type too, which lives in the terms table rather than on
+			// the enquiry row (Requirement 12.4, as amended).
+			$matches[]  = self::terms_exists( $tables, 'LIKE' );
+			$bindings[] = $like;
+
 			$where[] = '( ' . implode( ' OR ', $matches ) . ' )';
 		}
 
@@ -240,6 +263,13 @@ class EnquiryQuery {
 			$warnings[] = 'date_to missing';
 		} elseif ( '' !== $args['date_to'] ) {
 			$warnings[] = 'date_from missing';
+		}
+
+		// Requirement 12.19: only enquiries holding this event type. Matched
+		// whole, case-insensitively through the column's collation.
+		if ( '' !== $args['event_type'] ) {
+			$where[]    = self::terms_exists( $tables, '=' );
+			$bindings[] = $args['event_type'];
 		}
 
 		// Requirements 12.15, 17.5: test records are included unless excluded
@@ -387,6 +417,32 @@ class EnquiryQuery {
 			. ' WHERE ' . $dates . '.enquiry_id = ' . self::ALIAS . '.id'
 			. ' AND ' . $dates . '.end_date >= %s'
 			. ' AND ' . $dates . '.start_date <= %s )';
+	}
+
+	/**
+	 * An EXISTS test on the enquiry's event type terms, with one placeholder.
+	 *
+	 * An EXISTS rather than a join for the reason candidate_dates() gives: an
+	 * enquiry can hold more than one term, and a join would repeat it.
+	 *
+	 * @param array  $tables   Optional real table names (`terms`).
+	 * @param string $operator `=` or `LIKE`.
+	 * @return string
+	 */
+	protected static function terms_exists( array $tables, $operator ) {
+		$table = self::TERMS_TABLE;
+
+		if ( isset( $tables['terms'] ) && is_string( $tables['terms'] ) && '' !== $tables['terms'] ) {
+			$table = $tables['terms'];
+		}
+
+		$terms    = self::TERMS_ALIAS;
+		$operator = 'LIKE' === $operator ? 'LIKE' : '=';
+
+		return 'EXISTS ( SELECT 1 FROM ' . $table . ' ' . $terms
+			. ' WHERE ' . $terms . '.enquiry_id = ' . self::ALIAS . '.id'
+			. ' AND ' . $terms . ".taxonomy = '" . self::EVENT_TYPE . "'"
+			. ' AND ' . $terms . '.term ' . $operator . ' %s )';
 	}
 
 	/**
