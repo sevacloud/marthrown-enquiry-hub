@@ -1,0 +1,33 @@
+# Github Action: Deploy to host
+# Only the compiled build/ ships alongside the PHP — src/ and tooling stay off
+# the server.
+.git/
+.github/
+.vscode/
+*.log
+node_modules/
+src/
+dist/
+.DS_Store
+Thumbs.db
+.lftp_ignore
+.gitignore
+readme.md
+package.json
+package-lock.json
+
+# Test tooling — dev only, never deployed.
+vendor/
+composer.json
+composer.lock
+tests/
+phpunit.xml
+.phpunit.result.cache
+.wp-env.json
+coverage/
+
+# Spec documents (requirements, design, tasks) — dev only, never deployed.
+.kiro/
+
+# Claude Code project notes — dev only, never deployed.
+CLAUDE.md

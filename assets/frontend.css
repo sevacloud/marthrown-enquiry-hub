@@ -1,0 +1,195 @@
+/**
+ * Marthrown Enquiry Hub — front-end /bookings page.
+ *
+ * The page loads the active theme's stylesheet (via wp_head), so this only adds
+ * layout for the hub shell and re-creates the wp-admin table look that isn't
+ * available outside the dashboard. Kept deliberately light so theme typography
+ * and colours come through.
+ */
+
+/* A full-height app shell: the page itself does not scroll, the main column
+   does. That is what keeps the side nav's bottom links on screen. Pinned to the
+   bottom of a viewport-height column, they used to sit below the fold until the
+   page had been scrolled — and were unreachable when the content was too short
+   to scroll at all, which is what put them behind the taskbar. */
+html {
+	height: 100%;
+}
+
+body.meh-frontend {
+	margin: 0;
+	padding: 0;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+/* The server-rendered staging banner, a sibling of the wrap. Fixed size, so the
+   shell below it takes the rest. */
+body.meh-frontend > .meh-staging-banner {
+	flex: 0 0 auto;
+}
+
+.meh-frontend-wrap {
+	/* No page gutter: the app fills the window on a wide monitor. */
+	max-width: none;
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+	flex: 1 1 auto;
+	/* Lets the flex child scroll rather than forcing this to grow. */
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+#enquiry-hub-root {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+}
+
+.meh-frontend-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 24px;
+	flex: 0 0 auto;
+	margin-bottom: 0;
+	/* Padding on all sides now the header carries a background of its own; the
+	   bottom border it used to be separated by is redundant against it. */
+	padding: 16px 20px;
+	background: #097464;
+	color: #fbfbff;
+}
+
+/* The active theme's stylesheet loads on this page and styles links too, so the
+   header sets its own link colour rather than inheriting one that was chosen
+   for a light background. Underlined because against a solid colour, colour
+   alone should not be what marks a link. */
+.meh-frontend-header a {
+	color: #fbfbff;
+	text-decoration: underline;
+}
+
+.meh-frontend-header a:hover,
+.meh-frontend-header a:focus {
+	color: #fbfbff;
+}
+
+.meh-frontend-header a:focus-visible {
+	outline: 2px solid #fbfbff;
+	outline-offset: 2px;
+}
+
+.meh-frontend-brand {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	color: #fbfbff;
+}
+
+/* Constrain whatever the theme's custom logo markup is. */
+.meh-frontend-logo img,
+.meh-frontend-logo .custom-logo {
+	display: block;
+	height: auto;
+	max-height: 56px;
+	width: auto;
+}
+
+.meh-frontend-sitename {
+	font-weight: 700;
+	font-size: 18px;
+	text-decoration: none;
+}
+
+.meh-frontend-header h1 {
+	margin: 0;
+	font-size: 20px;
+	line-height: 1.2;
+}
+
+.meh-frontend-user {
+	margin: 0;
+	font-size: 13px;
+}
+
+/* Below the hub's own breakpoint the header is the logo and nothing else: three
+   more items beside it wrapped onto a second line and took a third of a phone
+   screen with them. The app's nav drawer carries the same name and the same two
+   links at this width, which is where the burger menu already is — so this is a
+   move rather than a loss. Kept in the markup and hidden, because it is
+   server-rendered and appears before the bundle has loaded. */
+@media screen and (max-width: 782px) {
+	.meh-frontend-user {
+		display: none;
+	}
+}
+
+/* Provide WP-admin-like table styling on the front end, since the wp-admin
+   `widefat` styles are not loaded outside the dashboard. */
+.meh-frontend .widefat {
+	width: 100%;
+	border-collapse: collapse;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	overflow: hidden;
+	font-size: 13px;
+}
+
+.meh-frontend .widefat th,
+.meh-frontend .widefat td {
+	padding: 10px 12px;
+	text-align: left;
+	border-bottom: 1px solid #f0f0f1;
+	vertical-align: top;
+}
+
+.meh-frontend .widefat thead th {
+	background: #f6f7f7;
+	font-weight: 600;
+}
+
+.meh-frontend .widefat.striped tbody tr:nth-child(odd) {
+	background: #fbfbfc;
+}
+
+/* The same skin as the side nav and the status tabs, so an action button and a
+   toggle button read as one family rather than as WordPress admin grey dropped
+   into a branded hub. #097464 on white is 5.7:1, #fbfbff on #097464 is 5.5:1,
+   so both states clear WCAG AA. */
+.meh-frontend .button {
+	display: inline-block;
+	padding: 4px 10px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	color: #097464;
+	cursor: pointer;
+	font-size: 13px;
+	text-decoration: none;
+}
+
+.meh-frontend .button:hover,
+.meh-frontend .button:focus {
+	border-color: #097464;
+	color: #097464;
+}
+
+.meh-frontend .button-primary,
+.meh-frontend .button-primary:hover,
+.meh-frontend .button-primary:focus {
+	background: #097464;
+	border-color: #097464;
+	color: #fbfbff;
+}
+
+.meh-frontend .button[disabled] {
+	opacity: 0.6;
+	cursor: default;
+}

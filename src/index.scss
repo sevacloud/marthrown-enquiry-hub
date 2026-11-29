@@ -1,0 +1,1482 @@
+/**
+ * Enquiry Hub React app styles.
+ */
+@use 'sass:list';
+
+/* --- Shared section header bar -------------------------------------------
+ *
+ * Every section on the page is titled the same way. The treatment started life
+ * on the Bookings Manager as `.wpbs-plugin-sticky-header`, and the other
+ * sections each had their own approximation of it; this is that one bar, named
+ * once and included by all of them.
+ *
+ * It assumes what is true of all four: the header is the first child of a
+ * padded card. The negative margin cancels the card's own padding so the bar
+ * bleeds to its edges, which is why it matches `.meh-section`'s 12px 16px
+ * padding exactly.
+ *
+ * The bar is square and carries no border. A card that is itself rounded
+ * therefore needs `overflow: hidden`, or the bar's corners will sit outside it.
+ *
+ * The heading is matched on element and on class, because each component names
+ * its own differently: an h1 or h2 in the enquiry list, a span on the Bookings
+ * Manager, an h1 on the Calendar, an h3 in the detail panel.
+ */
+@mixin meh-section-bar {
+	display: flex;
+	/* Wraps rather than overflows: the Bookings Manager bar carries a calendar
+	   select and two buttons, which do not fit beside the title on a narrow
+	   screen. */
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+	margin: -12px -16px 12px;
+	padding: 10px 16px;
+	/* The brand green, matching the page header. No bottom border: against the
+	   white card below, the colour change is the separation, and a light grey
+	   hairline on the green read as a mistake. */
+	background: #097464;
+	color: #fbfbff;
+
+	h1,
+	h2,
+	h3,
+	.wpbs-page-heading {
+		margin: 0;
+		color: inherit;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+}
+
+/* --- Shared toggle button -------------------------------------------------
+ *
+ * The side nav's view switcher and the status tab strips are one control in two
+ * layouts: a set of options with exactly one active. Only the skin is shared —
+ * colour, border, radius, type and the active state. Each caller keeps its own
+ * box, because one is a full-width stack and the other a horizontal row.
+ */
+@mixin meh-toggle-button {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	color: #097464;
+	cursor: pointer;
+	font-size: 13px;
+
+	&:hover {
+		border-color: #097464;
+	}
+
+	&.is-active {
+		background: #097464;
+		border-color: #097464;
+		color: #fbfbff;
+		font-weight: 600;
+	}
+}
+
+.meh-app {
+	/* Fills the shell rather than being centred in a 1400px column, so a wide
+	   monitor gets no gutter either side. */
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+
+	&__title {
+		margin: 12px 0 8px;
+	}
+}
+
+.meh-staging-banner {
+	position: sticky;
+	top: 0;
+	z-index: 9990;
+	margin: 0 0 12px;
+	padding: 6px 16px;
+	background: #d63638;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	text-align: center;
+	letter-spacing: 0.02em;
+}
+
+.meh-section {
+	margin: 0 0 28px;
+	background: #fff;
+	padding: 12px 16px 16px;
+
+	/* The page's visible title sits here, at whatever heading level the caller
+	   chose — the primary section of a view renders h1. The bar states the size
+	   itself, so the browser default for whichever tag arrived (roughly double,
+	   for an h1) never shows through. */
+	&__head {
+		@include meh-section-bar;
+	}
+}
+
+.meh-count {
+	color: #646970;
+	font-weight: 400;
+}
+
+/* The search/filter row `HubTable` renders above its table, holding whatever
+   toolbar the caller passed plus the Export CSV link. One rule for both lists,
+   replacing what used to be `.meh-filters` on the enquiry side and
+   `.wpbs-bm-toolbar` on the bookings side — the two were the same row with
+   different names and a slightly different gap. */
+.meh-list-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+	margin: 8px 0 12px;
+
+	input[type='search'] {
+		min-width: 220px;
+	}
+}
+
+.meh-date-label {
+	display: flex;
+	flex-direction: column;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	color: #1d2327;
+	gap: 4px;
+}
+
+.meh-table {
+	margin-top: 8px;
+
+	.meh-note {
+		max-width: 320px;
+		color: #50575e;
+	}
+
+	.meh-booking-label {
+		color: #50575e;
+		white-space: nowrap;
+	}
+}
+
+.meh-badge {
+	display: inline-block;
+	margin-right: 6px;
+	padding: 1px 8px;
+	border-radius: 10px;
+	font-size: 11px;
+	text-transform: capitalize;
+	background: #f0f0f1;
+	color: #1d2327;
+
+	/* 10px to the left, for a badge that sits right after text with no gap of
+	   its own — the enquiry list's name cell. Not on the base rule: the detail
+	   panel's heading is a flex row already spacing the name, the status badge
+	   and this one 8px apart, and adding a margin there too would double it to
+	   18px. */
+	&--spaced {
+		margin-left: 10px;
+	}
+
+	/* The six lifecycle statuses, plus the staging marker. */
+	&--new {
+		background: #fcf3d7;
+		color: #6b5411;
+	}
+	&--contacted {
+		background: #d7e8fb;
+		color: #0a4b78;
+	}
+	&--quoted {
+		background: #e6dcf7;
+		color: #3c2a70;
+	}
+	&--converted {
+		background: #d7f0dd;
+		color: #114a26;
+	}
+	&--lost {
+		background: #fbdada;
+		color: #8a1f1f;
+	}
+	&--closed {
+		background: #e6e6e8;
+		color: #50575e;
+	}
+	/* "Clash" beside an enquiry's dates: white on dark brown, 10:1 (AAA).
+	   Dark and solid so it cannot be mistaken for the pale "new" status
+	   badge. */
+	&--clash {
+		background: #5c3c00;
+		color: #fff;
+		font-weight: 600;
+	}
+	&--test {
+		background: #d63638;
+		color: #fff;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	/* The outcome badge behind a closed enquiry — "closed" beside "converted".
+	   Same hue as the status it names, outlined rather than filled, so the pair
+	   reads as one status and its qualifier rather than as two statuses arguing.
+	   The text colour still comes from the status modifier above; only the fill is
+	   taken away, and the outline picks that colour up through `currentcolor`.
+
+	   It has to come *after* the status modifiers, not before: the element carries
+	   both classes and they are the same specificity, so whichever is declared
+	   later wins the `background` — declared first, this rule lost its own
+	   transparency to the fill it is meant to remove. */
+	&--outcome {
+		background: transparent;
+		box-shadow: inset 0 0 0 1px currentcolor;
+		font-weight: 600;
+	}
+}
+
+/* The name cell in the enquiry list. A real <button> for its click/keyboard
+   behaviour, stripped of every trace of that — background, border, padding —
+   so it reads as bold underlined text rather than as a control sitting in the
+   row. */
+.meh-row-open {
+	display: inline;
+	background: none;
+	border: none;
+	margin: 0;
+	padding: 0;
+	text-align: left;
+	color: #097464;
+	font-weight: 700;
+	font-size: inherit;
+	font-family: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+
+	&:hover,
+	&:focus {
+		color: #097464;
+	}
+}
+
+.meh-muted {
+	color: #646970;
+	font-size: 12px;
+}
+
+/* An action that reads as a link. A real <button>, because it performs a write
+   rather than going anywhere — a bare anchor would offer a middle click and an
+   open-in-new-tab that mean nothing here — with every trace of button chrome
+   taken off it.
+
+   It replaces WordPress's own `button-link`, which is declared only in wp-admin's
+   stylesheet. On the front end, where that CSS is not loaded, an element wearing
+   it fell all the way back to the browser's default button: a full-size grey
+   control sitting in the middle of a sentence. This is declared here, so it holds
+   in the hub and on the front end alike.
+
+   `font: inherit` covers family, size and weight in one, so the control matches
+   whatever text it sits in rather than being sized for one caller. */
+.meh-link-button {
+	display: inline;
+	margin: 0;
+	padding: 0;
+	background: none;
+	border: none;
+	color: #097464;
+	font: inherit;
+	text-align: left;
+	text-decoration: underline;
+	cursor: pointer;
+
+	&:hover,
+	&:focus {
+		color: #097464;
+		text-decoration: underline;
+	}
+
+	/* A write in flight, so it is briefly not clickable. Dimmed rather than left
+	   looking live, and the pointer says so too. */
+	&:disabled {
+		color: #646970;
+		cursor: default;
+	}
+}
+
+/* Status tabs with counts — the enquiry list and the bookings list share them. */
+
+.meh-period-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 10px 0 6px;
+}
+
+.meh-period-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+
+	/* Same skin as the side nav's buttons, including the 4px radius: these were
+	   999px pills, which read as a different component from the nav rather than
+	   the same control in another layout. */
+	@include meh-toggle-button;
+
+	.count {
+		display: inline-block;
+		min-width: 18px;
+		padding: 0 5px;
+		border-radius: 999px;
+		background: #f0f0f1;
+		color: #50575e;
+		font-size: 11px;
+		text-align: center;
+	}
+
+	/* Solid, not a translucent white. A 25% white over the green gives 3.5:1
+	   against the count's own text, under the 4.5:1 AA needs at 11px; inverting
+	   the bar's colours gives 5.5:1. */
+	&.is-active .count {
+		background: #fbfbff;
+		color: #097464;
+	}
+
+	/* A count of work still waiting — the New enquiries tab. White on a deep
+	   rust is 8.7:1, AAA at this size, and it reads the same on the white tab
+	   and on the green active one. */
+	.count.is-attention,
+	&.is-active .count.is-attention {
+		background: #8a2a0a;
+		color: #fff;
+		font-weight: 600;
+	}
+}
+
+/* The nav's "3 new enquiries" badge: same colours as the attention count,
+   8.7:1. Its own line under the label, so a long count never squeezes it. */
+.meh-nav-badge {
+	display: block;
+	width: fit-content;
+	margin-top: 4px;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #8a2a0a;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.6;
+}
+
+/* "New" beside a booking id, and the "2 to acknowledge" count in the
+   bookings header: the same rust and white as the nav badge, 8.7:1. In the
+   green header bar the badge sits on its own colour, so its contrast with the
+   bar does not carry any meaning. */
+.meh-new-flag,
+.meh-waiting-badge {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 0 7px;
+	border-radius: 999px;
+	background: #8a2a0a;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.7;
+	vertical-align: middle;
+}
+
+/* A row still waiting for someone — a new enquiry or an unacknowledged booking. A pale cream with the
+   table's dark text is 14:1, and the rust bar on the left marks it without
+   relying on the tint alone. */
+.meh-table tbody tr.is-new > td {
+	background: #fff8e5;
+}
+
+.meh-table tbody tr.is-new > td:first-child {
+	box-shadow: inset 4px 0 0 #8a2a0a;
+}
+
+/* --- Bookings Manager (WPBS-style) --- */
+
+/* The section bar, shared by the Bookings Manager and the Calendar view. It used
+   to be scoped to `.wpbs-bm` alone, which left the Calendar's copy of the same
+   markup unstyled on the front end, where WPBS's own admin CSS is not loaded. */
+.wpbs-bm,
+.meh-calendar {
+	.wpbs-plugin-sticky-header {
+		@include meh-section-bar;
+	}
+}
+
+/* Background colour comes from the `wpbs-booking-color-*` class the component
+   assigns per calendar, so the id groups visually by calendar. #2271b1 is the
+   fallback for a booking on a calendar the legend has no slot for. */
+.wpbs-list-table-id {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 3px;
+	color: #fff;
+	font-weight: 600;
+	background: #2271b1;
+}
+
+/* WPBS's ten booking colours. The plugin defines `.wpbs-booking-color-0`…`-9`
+   itself, but only in its own admin CSS, which is not loaded on the front end
+   (the Calendar view) and whose single-class rules would lose or win against
+   ours depending on stylesheet order. Declaring them here — two classes deep,
+   so always the more specific — makes the swatch, the id pill and the calendar
+   bar agree on one palette wherever they are rendered, and it is one palette
+   across all three: a calendar's slot is its position in the calendar list,
+   which both `GET /calendars` and `GET /calendar` build from
+   `SourceWpbs::calendar_names()`, so a calendar is the same colour in the
+   Bookings Manager and in the Calendar overview. Each colour is dark enough
+   for white text. */
+$wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
+	#a83a8d, #4a6b1f, #9a4b1e, #3858e9;
+
+@for $i from 0 through 9 {
+	$wpbs-color: list.nth($wpbs-booking-colors, $i + 1);
+
+	/* Placeholders carry `.meh-calendar-booking` too but are not bookings, so
+	   they are excluded here and coloured below instead. */
+	.wpbs-list-table-id.wpbs-booking-color-#{$i},
+	.wpbs-calendar-legend .wpbs-booking-color-#{$i},
+	.meh-calendar-booking.wpbs-booking-color-#{$i}:not(.meh-calendar-placeholder) {
+		background: $wpbs-color;
+	}
+
+	/* A placeholder keeps its hatch and its dashed outline — that is what marks
+	   it as not a booking — and takes the calendar's colour on the outline and
+	   the text rather than on the fill. Its own `background` is left alone
+	   rather than restated here, which is why the rule above excludes it. */
+	.meh-calendar-placeholder.wpbs-booking-color-#{$i} {
+		border-color: $wpbs-color;
+		color: $wpbs-color;
+	}
+}
+
+/* The key to the id colours above: one swatch per calendar, in the same order
+   and carrying the same colour class as the id pills in the table. */
+.wpbs-calendar-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 14px;
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+	font-size: 12px;
+	color: #50575e;
+
+	li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+}
+
+.wpbs-calendar-legend__swatch {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+	background: #2271b1;
+}
+
+.wpbs-bm-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	text-transform: capitalize;
+	font-weight: 600;
+
+	.dashicons {
+		font-size: 16px;
+		width: 16px;
+		height: 16px;
+	}
+
+	&.wpbs-bm-status-pending {
+		color: #bd8600;
+	}
+	&.wpbs-bm-status-accepted {
+		color: #00a32a;
+	}
+	&.wpbs-bm-status-trash {
+		color: #d63638;
+	}
+}
+
+/* --- Layout + side nav --- */
+
+.meh-layout {
+	display: flex;
+	/* Stretch, not flex-start: this is what makes the nav column the full height
+	   of the shell, so its border runs top to bottom and its bottom-pinned links
+	   sit at the bottom of the screen. */
+	align-items: stretch;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.meh-sidenav {
+	flex: 0 0 180px;
+
+	/* No longer sticky, and it does not need to be: the shell is exactly the
+	   height of the window and only `.meh-main` scrolls, so this column is
+	   already static by construction. Sticky was the source of the bug it was
+	   meant to solve — at the top of the page the element sat in normal flow, so
+	   a viewport-height column starting a few hundred pixels down ran off the
+	   bottom of the screen and took its bottom-pinned links with it. */
+	display: flex;
+	flex-direction: column;
+	/* Its own scrollbar if the nav ever outgrows the window. */
+	overflow-y: auto;
+	padding: 20px;
+	/* Runs the full height of the column, so it reads as the divide between the
+	   nav and the content rather than as a rule under the nav's items. */
+	border-right: 2px solid #097464;
+	/* With this, the 180px flex basis is the outer width: the padding and border
+	   come out of it rather than adding to it. */
+	box-sizing: border-box;
+
+	/* The lists own the spacing between their items; nothing inside them carries
+	   a margin of its own. Both resets matter: a `ul` inherits a 1em vertical
+	   margin and a 40px start indent from the browser, and against 138px of
+	   content width that indent was most of what looked like over-padding. */
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		margin: 0;
+		padding: 0;
+	}
+
+	li button {
+		display: block;
+		width: 100%;
+		margin: 0;
+		/* Not peripheral spacing: the control is filled and bordered, so this is
+		   the room its own label needs inside it. */
+		padding: 8px 12px;
+		text-align: left;
+
+		@include meh-toggle-button;
+	}
+
+	/* The one nav item that leaves the app, wearing the same skin as the buttons
+	   beside it. No `width: 100%`: a block-level anchor already fills the column
+	   at `width: auto`, and the padding then sits inside it rather than adding to
+	   it as it would against an explicit width. */
+	li a.meh-sidenav__external {
+		display: block;
+		margin: 0;
+		padding: 8px 12px;
+		text-align: left;
+		text-decoration: none;
+
+		@include meh-toggle-button;
+	}
+
+	/* Deliberately more specific than the `ul` rule above, which would otherwise
+	   win on the margin — it is `.meh-sidenav ul` against `.meh-sidenav__links`,
+	   (0,1,1) against (0,1,0) — and reset the auto top margin that pushes this
+	   block to the bottom of the column. */
+	ul.meh-sidenav__links {
+		gap: 6px;
+		margin-top: auto;
+		margin-bottom: 10px;
+		padding-top: 10px;
+		border-top: 1px solid #dcdcde;
+
+		a {
+			display: block;
+			/* A plain text link, so its spacing was peripheral and belongs to
+			   the list above rather than to each item. */
+			margin: 0;
+			padding: 0;
+			color: #097464;
+			font-size: 13px;
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
+
+		/* Icon only, so it is sized by the glyph and not by a label. Never
+		   underlined — there is no text for a rule to sit under. */
+		a.meh-sidenav__settings {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 32px;
+			height: 32px;
+			color: #097464;
+
+			&:hover,
+			&:focus {
+				color: #097464;
+				text-decoration: none;
+			}
+
+			.dashicons {
+				width: 22px;
+				height: 22px;
+				font-size: 22px;
+				line-height: 1;
+			}
+		}
+	}
+}
+
+.meh-main {
+	flex: 1 1 auto;
+	min-width: 0;
+	/* White space above the first section, carried by this column alone. The nav
+	   is a sibling in the same stretched flex row, so a top margin here offsets
+	   only the content: the nav still starts at the top of the row and its right
+	   border still meets `.meh-frontend-header` with no gap. Padding on
+	   `.meh-layout` or a margin on the row would separate the two, which is the
+	   thing being avoided. */
+	margin: 20px 0 0;
+	padding: 0;
+	/* The one scrolling region in the shell. `min-height: 0` is what allows a
+	   flex child to be shorter than its content and scroll, rather than growing
+	   and pushing the shell past the window. */
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.meh-export-button {
+	margin-left: auto;
+}
+
+/* --- Narrow screens: the nav becomes a drawer ----------------------------
+ *
+ * One breakpoint, 782px, which is the width WordPress itself switches its own
+ * admin to a touch layout at. Below it a 180px column beside the content leaves
+ * neither enough room, so the nav becomes a drawer off the left edge and the
+ * burger is the way into it.
+ *
+ * Everything the drawer needs is in the markup at every width and hidden here by
+ * default, so nothing measures the viewport in JavaScript and the two layouts
+ * cannot disagree about which is in force.
+ */
+
+.meh-mobilebar,
+.meh-nav-backdrop,
+.meh-sidenav__close,
+.meh-sidenav__account {
+	display: none;
+}
+
+.meh-burger {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+
+	@include meh-toggle-button;
+
+	/* The three bars, drawn rather than iconised: a dashicon would be one more
+	   font to have loaded before the only control that opens the nav can be
+	   recognised. */
+	.meh-burger__bars {
+		position: relative;
+		display: block;
+		width: 18px;
+		height: 2px;
+		background: currentColor;
+		border-radius: 1px;
+
+		&::before,
+		&::after {
+			content: '';
+			position: absolute;
+			left: 0;
+			width: 100%;
+			height: 2px;
+			background: currentColor;
+			border-radius: 1px;
+		}
+
+		&::before {
+			top: -6px;
+		}
+
+		&::after {
+			top: 6px;
+		}
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.meh-mobilebar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: 0 0 auto;
+		padding: 10px 12px;
+	}
+
+	/* `.meh-app` is a flex row on the desktop layout, with the nav and the
+	   content side by side. Here the bar sits above them, so it becomes a
+	   column. */
+	.meh-app {
+		flex-direction: column;
+	}
+
+	.meh-sidenav {
+		position: fixed;
+		top: 0;
+		left: 0;
+		bottom: 0;
+		z-index: 9996;
+		width: 264px;
+		max-width: 82vw;
+		background: #fff;
+		box-shadow: 0 0 24px rgba( 0, 0, 0, 0.25 );
+		/* Off-canvas until asked for. `transform` rather than `left`, so the
+		   slide is composited, and it stays in the accessibility tree either way
+		   — it is a nav that is off screen, not one that does not exist. */
+		transform: translateX( -100% );
+		transition: transform 0.2s ease;
+	}
+
+	.meh-layout.is-nav-open .meh-sidenav {
+		transform: translateX( 0 );
+	}
+
+	/* Covers the content, not the drawer: it sits below it in the stack, so a tap
+	   anywhere outside closes and a tap inside does not. */
+	.meh-nav-backdrop {
+		display: block;
+		position: fixed;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 9995;
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: rgba( 0, 0, 0, 0.45 );
+		cursor: pointer;
+	}
+
+	.meh-sidenav__close {
+		display: block;
+		align-self: flex-end;
+		margin-bottom: 12px;
+		padding: 6px 10px;
+
+		@include meh-toggle-button;
+	}
+
+	/* The header's "Signed in as … Dashboard Log out", which
+	   `.meh-frontend-header` hides at this width, lands at the foot of the
+	   drawer. */
+	.meh-sidenav__account {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin-top: 12px;
+		padding-top: 10px;
+		border-top: 1px solid #dcdcde;
+		font-size: 13px;
+
+		.meh-sidenav__user {
+			margin: 0;
+			color: #50575e;
+		}
+
+		a {
+			color: #097464;
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
+	}
+
+	/* The account block is the last thing in the drawer, so the settings row
+	   above it no longer pins itself to the bottom — the two would separate and
+	   leave the gap between them. */
+	.meh-sidenav ul.meh-sidenav__links {
+		margin-top: 12px;
+		margin-bottom: 0;
+	}
+
+	.meh-main {
+		margin-top: 0;
+	}
+}
+
+/* A drawer that arrives instantly for anyone who has asked for less motion. */
+@media ( prefers-reduced-motion: reduce ) {
+	.meh-sidenav {
+		transition: none;
+	}
+}
+
+/* --- Calendar overview --- */
+
+.meh-calendar-nav {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	/* The month/year pickers. Left as native selects, like the calendar picker
+	   in the Bookings Manager's copy of this bar, so they inherit the admin
+	   theme's own control on both the admin screen and the front end. */
+	.meh-calendar-month {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+
+		select {
+			font-size: 13px;
+		}
+	}
+
+	/* The arrows sit on the brand green, where the button's default slate blue
+	   is close to unreadable. `.components-button` keeps this at the same
+	   specificity as the component's own colour rules, and the states are
+	   restated because hover and focus set a colour of their own. */
+	.meh-calendar-nav__arrow.components-button {
+		color: #fbfbff;
+		font-size: 18px;
+		line-height: 1;
+
+		&:hover:not( :disabled ),
+		&:focus:not( :disabled ),
+		&:active:not( :disabled ) {
+			color: #fbfbff;
+		}
+
+		/* The default focus ring is the same slate blue, which all but
+		   disappears against the green. */
+		&:focus:not( :disabled ) {
+			box-shadow: 0 0 0 2px rgba( 251, 251, 255, 0.7 );
+			outline: 2px solid transparent;
+		}
+	}
+
+	/* Refresh, outlined in the bar's own white rather than filled. The secondary
+	   variant draws its border as an inset shadow, so that is what carries the
+	   outline here too — a `border` would add a second edge outside it. Three
+	   classes deep, so it outranks `.components-button.is-secondary`. */
+	.meh-calendar-refresh.components-button.is-secondary {
+		background: transparent;
+		box-shadow: inset 0 0 0 1px #fbfbff;
+		color: #fbfbff;
+
+		&:hover:not( :disabled ),
+		&:active:not( :disabled ) {
+			background: rgba( 251, 251, 255, 0.12 );
+			box-shadow: inset 0 0 0 1px #fbfbff;
+			color: #fbfbff;
+		}
+
+		&:focus:not( :disabled ) {
+			box-shadow: inset 0 0 0 1px #fbfbff,
+				0 0 0 2px rgba( 251, 251, 255, 0.7 );
+			color: #fbfbff;
+			outline: 2px solid transparent;
+		}
+	}
+}
+
+.meh-calendar-loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 24px;
+	color: #646970;
+}
+
+/* One scrolling region for the whole grid rather than one per row. Each row used
+   to scroll its own lanes, which meant the weekday header could never stay lined
+   up with the rows under it — scrolling one row moved nothing else. Scrolling
+   here moves the header and every row together. */
+.meh-calendar-grid-wrap {
+	overflow-x: auto;
+}
+
+.meh-calendar-row {
+	display: flex;
+	align-items: stretch;
+	border-bottom: 1px solid #f0f0f1;
+	/* The row head plus the day grid's own minimum. Set here because the row is
+	   what the shared scroller scrolls, and because the today-column tint is a
+	   percentage gradient on the lanes: it only lines up with the `1fr` columns
+	   while the lanes are exactly as wide as the grid inside them, so the lanes
+	   must never be squeezed narrower than it. */
+	min-width: 1090px;
+
+	&:first-child {
+		border-top: 1px solid #f0f0f1;
+	}
+}
+
+/* The weekday/day-number ruler above the calendars. It is a row like any other
+   so that it lines up with them, but it has no calendar of its own. */
+.meh-calendar-headrow {
+	border-bottom: 1px solid #dcdcde;
+
+	/* No calendar name to carry, so it drops the row heads' grey — but it keeps
+	   an opaque background, because it is pinned over the ruler that scrolls
+	   underneath it. */
+	.meh-calendar-rowhead {
+		background: #fff;
+	}
+}
+
+.meh-calendar-rowhead {
+	flex: 0 0 160px;
+	padding: 6px 10px;
+	font-weight: 600;
+	border-right: 1px solid #dcdcde;
+	background: #f6f7f7;
+	/* Pinned while the grid scrolls sideways: the calendar's name is what tells
+	   you which row you are reading, so it has to stay put. */
+	position: sticky;
+	left: 0;
+	z-index: 1;
+
+	.meh-count {
+		font-weight: 400;
+		color: #646970;
+	}
+}
+
+.meh-calendar-lanes {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 4px 0;
+}
+
+.meh-calendar-daygrid,
+.meh-calendar-lane {
+	display: grid;
+	/* Wide enough for a 31-day month to give every column room for the longest
+	   weekday abbreviation ("Thurs"). */
+	min-width: 930px;
+}
+
+.meh-calendar-daygrid {
+	margin-bottom: 2px;
+
+	.meh-calendar-daycell {
+		font-size: 9px;
+		color: #a7aaad;
+		text-align: center;
+		border-left: 1px solid #f6f7f7;
+
+		/* Today's column carries the tint from the lanes' gradient behind it;
+		   this is the label on top of it. */
+		&.is-today {
+			color: #097464;
+			font-weight: 700;
+		}
+	}
+
+	.meh-calendar-dow {
+		display: block;
+		text-transform: uppercase;
+		letter-spacing: 0.02em;
+	}
+}
+
+.meh-calendar-lane {
+	margin-bottom: 2px;
+}
+
+.meh-calendar-empty {
+	color: #c3c4c7;
+	padding: 2px 6px;
+}
+
+.meh-calendar-booking {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	padding: 2px 6px;
+	border-radius: 3px;
+	font-size: 11px;
+	line-height: 1.6;
+	/* The `wpbs-booking-color-*` class the row carries supplies the real colour.
+	   This is the floor under it: the label is white, so a bar that matched no
+	   colour rule was white on nothing — invisible rather than merely unstyled.
+	   Same fallback, and for the same reason, as `.wpbs-list-table-id`. */
+	background: #2271b1;
+	color: #fff;
+	text-decoration: none;
+
+	&.meh-cal-status-pending {
+		opacity: 0.7;
+	}
+}
+
+/* Placeholders: manual, non-booking day markers — visually distinct. */
+.meh-calendar-placeholder {
+	background: repeating-linear-gradient(
+		45deg,
+		rgba( 0, 0, 0, 0.04 ),
+		rgba( 0, 0, 0, 0.04 ) 4px,
+		transparent 4px,
+		transparent 8px
+	);
+	border: 1px dashed #8c8f94;
+	color: #50575e;
+	font-style: italic;
+}
+
+/* --- New booking + convert controls --- */
+
+.meh-header-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.meh-newbooking {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+
+	select {
+		max-width: 160px;
+	}
+}
+
+.meh-row-actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+}
+
+.meh-convert-select {
+	max-width: 150px;
+}
+
+/* --- Enquiry form (create + edit) --- */
+
+.meh-form {
+	max-width: 520px;
+
+	&__title {
+		margin: 4px 0 12px;
+	}
+
+	&__field {
+		margin-bottom: 4px;
+	}
+
+	&__error {
+		margin: 2px 0 10px;
+		color: #d63638;
+		font-size: 12px;
+	}
+
+	&__required {
+		color: #646970;
+		font-weight: 400;
+		text-transform: none;
+	}
+
+	&__dates {
+		margin: 12px 0;
+		padding: 8px 12px 12px;
+		border: 1px solid #dcdcde;
+		border-radius: 4px;
+
+		legend {
+			font-size: 11px;
+			font-weight: 600;
+			text-transform: uppercase;
+			color: #1d2327;
+		}
+	}
+
+	/* One ranked candidate range: its own rule-off block inside the fieldset, so
+	   the three of them read as three choices rather than as six loose inputs. */
+	&__range {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 12px;
+		padding: 8px 0;
+
+		& + & {
+			border-top: 1px solid #f0f0f1;
+		}
+	}
+
+	/* A `span`, not a nested `legend`: a fieldset takes one legend, and nesting a
+	   fieldset per range would draw three more boxes inside this one. */
+	&__range-legend {
+		flex-basis: 100%;
+		font-size: 11px;
+		font-weight: 600;
+		text-transform: uppercase;
+		color: #1d2327;
+	}
+
+	&__date {
+		display: flex;
+		align-items: flex-end;
+		gap: 8px;
+		margin: 0;
+	}
+
+	&__actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 16px;
+	}
+}
+
+/* --- Enquiry detail panel --- */
+
+.meh-detail {
+	margin-top: 12px;
+	padding: 12px 16px 16px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+	/* The header bleeds to this card's edges and has square corners, so without
+	   this its green would sit outside the rounded ones. */
+	overflow: hidden;
+
+	&__head {
+		@include meh-section-bar;
+
+		/* This heading carries the status badge and the test marker inline
+		   beside the name, so it is a flex row in its own right. */
+		h3 {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+
+		/* The identifier is grey where it appears in the siblings list, on
+		   white. On the green bar that grey is about 1:1 against the
+		   background, so here it takes the bar's own colour and is
+		   de-emphasised by size and weight alone. */
+		.meh-detail__id {
+			color: inherit;
+		}
+	}
+
+	&__id {
+		color: #646970;
+		font-size: 12px;
+		font-weight: 400;
+	}
+
+	&__actions {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 12px 0;
+	}
+
+	&__convert {
+		display: flex;
+		align-items: flex-end;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0 0 12px;
+		padding: 8px 12px;
+		border: 1px solid #dcdcde;
+		border-radius: 4px;
+	}
+
+	/* The two bounds of the booking, kept together as one control: they are a
+	   range, and a wrap between them would read as two unrelated dates. */
+	&__convert-dates {
+		display: flex;
+		align-items: flex-end;
+		gap: 8px;
+	}
+
+	/* Why the button is disabled, said where the button is. Full-width so it sits
+	   under the row of controls rather than squeezing in beside them. */
+	&__convert-fault {
+		flex-basis: 100%;
+		margin: 0;
+		color: #d63638;
+		font-size: 12px;
+	}
+
+	&__grid {
+		display: grid;
+		grid-template-columns: minmax(120px, 180px) 1fr;
+		gap: 4px 16px;
+		margin: 0 0 12px;
+
+		dt {
+			font-size: 11px;
+			font-weight: 600;
+			text-transform: uppercase;
+			color: #1d2327;
+		}
+
+		dd {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 8px;
+			margin: 0;
+		}
+	}
+
+	&__crm-state {
+		font-weight: 600;
+	}
+
+	&__link {
+		white-space: nowrap;
+	}
+
+	&__section {
+		margin-top: 16px;
+
+		h4 {
+			margin: 0 0 6px;
+		}
+	}
+
+	&__message {
+		margin: 0;
+		white-space: pre-wrap;
+	}
+
+	&__note-add {
+		max-width: 520px;
+		margin-bottom: 12px;
+
+		.button {
+			margin-top: 6px;
+		}
+	}
+
+	&__list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			padding: 6px 0;
+			border-bottom: 1px solid #f0f0f1;
+
+			p {
+				margin: 2px 0 0;
+				white-space: pre-wrap;
+			}
+		}
+	}
+
+	/* What a sibling enquiry was for, under its identifier and status. A two-column
+	   definition list rather than a line of text, so the labels line up down the
+	   list and the values can be scanned as a column — the point of showing them
+	   at all is comparing this enquiry with the others from the same address.
+
+	   Indented to the width of the identifier pill above it, so each sibling reads
+	   as one block rather than as a row followed by an unattached pair. */
+	&__sibling-terms {
+		display: grid;
+		grid-template-columns: minmax(90px, auto) 1fr;
+		gap: 0 10px;
+		margin: 4px 0 0 2px;
+		font-size: 12px;
+
+		dt {
+			color: #646970;
+			font-weight: 600;
+		}
+
+		dd {
+			margin: 0;
+			color: #1d2327;
+		}
+	}
+
+	/* The history trail, collapsed until asked for.
+	 *
+	 * The `h4` inside the summary is `inline-flex` so the marker sits on the
+	 * heading's own line: a block-level heading there would drop below the
+	 * triangle and leave it orphaned on a line of its own. */
+	&__trail {
+		> summary {
+			cursor: pointer;
+
+			/* The default outline is drawn around the whole summary box, which is
+			   the full width of the card. Scoped to the heading, the focus ring
+			   follows the text that was actually focused. */
+			&:focus {
+				outline: none;
+			}
+
+			&:focus-visible h4 {
+				outline: 2px solid #2271b1;
+				outline-offset: 2px;
+			}
+
+			h4 {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+		}
+	}
+
+	/* How many entries there are, so the trail can be left shut without hiding
+	   whether there is anything in it. */
+	&__trail-count {
+		font-size: 11px;
+		font-weight: 400;
+	}
+
+	&__entry-type {
+		margin-left: 6px;
+		padding: 1px 6px;
+		border-radius: 10px;
+		font-size: 11px;
+		background: #f0f0f1;
+		color: #50575e;
+	}
+
+	&__changes {
+		margin: 4px 0 0;
+		padding-left: 18px;
+		color: #50575e;
+		font-size: 12px;
+	}
+
+	/* The candidate ranges, one per line and unbulleted: the rank label in front
+	   of each is what orders them, so a bullet would say the same thing twice. */
+	&__ranges {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__range-rank {
+		color: #646970;
+		font-size: 11px;
+		font-weight: 600;
+		text-transform: uppercase;
+	}
+}
+
+/* The dialog that collects a comment before a status change.
+ *
+ * Only the parts `Modal` leaves to its caller are set here: it supplies the
+ * overlay, the frame, the heading and the close control. The width is capped
+ * because the body is one paragraph and one textarea, and a modal as wide as a
+ * large monitor makes both hard to read.
+ */
+.meh-status-modal {
+	max-width: 460px;
+
+	&__lead {
+		margin: 0 0 12px;
+		color: #50575e;
+	}
+
+	/* Confirm last, at the trailing edge: the same order as the rest of the hub's
+	   paired controls, so the primary action is always in the same place. */
+	&__actions {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 8px;
+		margin-top: 16px;
+	}
+}
+
+/* The date clash banner on an enquiry: dark brown on cream, 8.8:1 (AAA), with
+   a solid bar on the left so it does not rely on its tint alone. */
+.meh-clash-warning {
+	margin: 0 0 12px;
+	padding: 10px 14px;
+	border-left: 4px solid #5c3c00;
+	background: #fcf0d6;
+	color: #5c3c00;
+
+	p {
+		margin: 0 0 6px;
+	}
+
+	ul {
+		margin: 0 0 6px 18px;
+		list-style: disc;
+	}
+
+	a {
+		color: #5c3c00;
+		text-decoration: underline;
+	}
+
+	&__note {
+		font-size: 12px;
+	}
+}
+
+/* The step after converting an enquiry: dark text on pale green, 14:1, with a
+   solid green bar. The "Open booking in WPBS" button is white on #05554a,
+   8.7:1 — darker than the hub's usual primary green (5.5:1) so this one reaches
+   AAA. */
+.meh-handoff {
+	margin: 0 0 12px;
+	padding: 10px 14px;
+	border-left: 4px solid #05554a;
+	background: #e6f4f1;
+	color: #1d2327;
+
+	p {
+		margin: 0 0 8px;
+	}
+
+	ul {
+		margin: 0 0 8px 18px;
+		list-style: disc;
+	}
+
+	&__warnings {
+		color: #5c3c00;
+		font-weight: 600;
+	}
+
+	.button.button-primary.meh-handoff__open {
+		background: #05554a;
+		border-color: #05554a;
+		color: #fff;
+		font-weight: 600;
+	}
+}
+
