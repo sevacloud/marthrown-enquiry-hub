@@ -71,6 +71,26 @@ class Validator {
 	const MODE_PARTIAL = 'partial';
 
 	/**
+	 * Sentences for each failure code, for `messages()`.
+	 *
+	 * @var array<string,string>
+	 */
+	const MESSAGES = array(
+		'required'          => 'This field is required.',
+		'empty'             => 'This field cannot be left blank.',
+		'invalid_email'     => 'Enter a valid email address.',
+		'no_digits'         => 'Enter a telephone number containing at least one digit.',
+		'not_whole_number'  => 'Enter a whole number.',
+		'out_of_range'      => 'Enter a guest count from 1 to 10000.',
+		'too_few_ranges'    => 'Give the ideal dates.',
+		'too_many_ranges'   => 'Give no more than three date ranges.',
+		'incomplete_range'  => 'Give both a start and an end date for each range.',
+		'unparseable_date'  => 'One of the dates could not be read.',
+		'ends_before_start' => 'An end date is before its start date. The end date must be the same as the start date or later.',
+		'not_allowed'       => 'One of the selected values is not permitted on this site.',
+	);
+
+	/**
 	 * Required-field sets — the only thing a profile decides.
 	 */
 	const REQUIRED_BY_PROFILE = array(
@@ -475,6 +495,78 @@ class Validator {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Which submitted range ends before it starts, counting from 0, or -1.
+	 *
+	 * The first one only, in submitted (ranked) order, so a message can say
+	 * "the ideal dates" or "alternative 1" rather than "a range"
+	 * (Requirement 3.19).
+	 *
+	 * @param mixed $value Submitted `date_ranges` value.
+	 * @return int
+	 */
+	public static function reversed_range_index( $value ) {
+		foreach ( self::to_ranges( $value ) as $index => $entry ) {
+			if ( ! is_array( $entry ) || ! array_key_exists( 'start', $entry ) || ! array_key_exists( 'end', $entry ) ) {
+				continue;
+			}
+
+			$start = self::parse_date( $entry['start'] );
+			$end   = self::parse_date( $entry['end'] );
+
+			if ( null !== $start && null !== $end && $end < $start ) {
+				return (int) $index;
+			}
+		}
+
+		return -1;
+	}
+
+	/**
+	 * Plain-English sentences for a map of failure codes, keyed by field.
+	 *
+	 * The codes stay the contract — the hub's form and the tests read them —
+	 * and this is what a person reads beside them: the webhook sender's log,
+	 * a REST client, anyone looking at a 400 (Requirement 3.19). An unknown
+	 * code falls back to a general sentence rather than to nothing.
+	 *
+	 * @param array<string,string> $errors Field => failure code.
+	 * @param array                $fields The submitted fields, so a reversed
+	 *                                     range can be named. Optional.
+	 * @return array<string,string> Field => sentence.
+	 */
+	public static function messages( array $errors, array $fields = array() ) {
+		$messages = array();
+
+		foreach ( $errors as $field => $code ) {
+			$code = (string) $code;
+
+			if ( 'ends_before_start' === $code && 'date_ranges' === $field ) {
+				$index = array_key_exists( 'date_ranges', $fields ) ? self::reversed_range_index( $fields['date_ranges'] ) : -1;
+
+				$messages[ $field ] = $index >= 0
+					? sprintf( 'The end date of the %s is before its start date. The end date must be the same as the start date or later.', self::range_name( $index ) )
+					: 'An end date is before its start date. The end date must be the same as the start date or later.';
+
+				continue;
+			}
+
+			$messages[ $field ] = isset( self::MESSAGES[ $code ] ) ? self::MESSAGES[ $code ] : 'This value could not be accepted.';
+		}
+
+		return $messages;
+	}
+
+	/**
+	 * What a range's position means, for a message.
+	 *
+	 * @param int $index Position, 0 for the ideal dates.
+	 * @return string
+	 */
+	protected static function range_name( $index ) {
+		return 0 === (int) $index ? 'ideal dates' : sprintf( 'alternative dates %d', (int) $index );
 	}
 
 	/**

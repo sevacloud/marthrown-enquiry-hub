@@ -26,6 +26,7 @@ import {
 	acknowledgeBooking,
 } from '../api';
 import HubTable from './HubTable';
+import DateRangeInputs from './DateRangeInputs';
 
 /**
  * One tab strip, not two. WPBS's native statuses and the date-based periods
@@ -355,22 +356,16 @@ export default function BookingsManager( { onUnacknowledged } = {} ) {
 							value={ search }
 							onChange={ ( e ) => setSearch( e.target.value ) }
 						/>
-						<label className="meh-date-label">
-							{ __( 'From', 'marthrown-enquiry-hub' ) }
-							<input
-								type="date"
-								value={ from }
-								onChange={ ( e ) => setFrom( e.target.value ) }
-							/>
-						</label>
-						<label className="meh-date-label">
-							{ __( 'To', 'marthrown-enquiry-hub' ) }
-							<input
-								type="date"
-								value={ to }
-								onChange={ ( e ) => setTo( e.target.value ) }
-							/>
-						</label>
+						<DateRangeInputs
+							start={ from }
+							end={ to }
+							startLabel={ __( 'From', 'marthrown-enquiry-hub' ) }
+							endLabel={ __( 'To', 'marthrown-enquiry-hub' ) }
+							onChange={ ( range ) => {
+								setFrom( range.start );
+								setTo( range.end );
+							} }
+						/>
 						<CheckboxControl
 							label={ __(
 								'Hide past bookings',

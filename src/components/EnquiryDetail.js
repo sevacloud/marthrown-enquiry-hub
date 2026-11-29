@@ -70,6 +70,8 @@ import {
 import EnquiryForm from './EnquiryForm';
 import ClashWarning from './ClashWarning';
 import BookingHandoff from './BookingHandoff';
+import DateRangeInputs from './DateRangeInputs';
+import { isReversed } from '../dateRange';
 import StatusBadge from './StatusBadge';
 
 /**
@@ -429,18 +431,16 @@ export default function EnquiryDetail( {
 	};
 
 	/**
-	 * Edit one bound of the booking range.
+	 * Edit the booking range — one bound, or both when moving the start date
+	 * past the end date carried the end with it.
 	 *
 	 * The edited pair is matched back against the candidate ranges, so typing a
 	 * candidate range's dates by hand leaves the control naming that candidate
 	 * rather than reporting a custom range identical to one.
 	 *
-	 * @param {string} bound `start` or `end`.
-	 * @param {string} value The date typed, `YYYY-MM-DD`, or empty.
+	 * @param {Object} edited `{ start, end }`, `YYYY-MM-DD` or empty.
 	 */
-	const editBound = ( bound, value ) => {
-		const edited = { start: bookingStart, end: bookingEnd, [ bound ]: value };
-
+	const editRange = ( edited ) => {
 		setCustom( edited );
 		setPicked( rangeChoice( ranges, edited ) );
 	};
@@ -742,40 +742,24 @@ export default function EnquiryDetail( {
 							     pressed, and a day moved by agreement is edited
 							     here rather than by re-typing the whole range. */ }
 							<div className="meh-detail__convert-dates">
-								<label className="meh-date-label">
-									{ __(
+								<DateRangeInputs
+									start={ bookingStart }
+									end={ bookingEnd }
+									startLabel={ __(
 										'Start date',
 										'marthrown-enquiry-hub'
 									) }
-									<input
-										type="date"
-										value={ bookingStart }
-										onChange={ ( event ) =>
-											editBound(
-												'start',
-												event.target.value
-											)
-										}
-									/>
-								</label>
-								<label className="meh-date-label">
-									{ __(
+									endLabel={ __(
 										'End date',
 										'marthrown-enquiry-hub'
 									) }
-									<input
-										type="date"
-										value={ bookingEnd }
-										onChange={ ( event ) =>
-											editBound(
-												'end',
-												event.target.value
-											)
-										}
-									/>
-								</label>
+									onChange={ editRange }
+								/>
 							</div>
-							{ '' !== rangeFault && (
+							{ /* A reversed range is explained under the end date
+							     itself (DateRangeInputs); the other faults here. */ }
+							{ '' !== rangeFault &&
+								! isReversed( bookingStart, bookingEnd ) && (
 								<p className="meh-detail__convert-fault">
 									{ rangeFault }
 								</p>

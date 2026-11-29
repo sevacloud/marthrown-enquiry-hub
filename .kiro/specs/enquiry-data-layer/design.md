@@ -449,6 +449,14 @@ class Validator {
 
 `$mode` is a second, smaller distinction, and it exists because an edit body is a *partial* representation. Under `MODE_FULL` — creation, by either route — a required field that is absent fails, which is what Requirement 18.3 asks for. Under `MODE_PARTIAL` — an edit — a required field that is absent is simply not being changed and produces no failure, while a required field that *is* present and empty fails, which is exactly the distinction Requirement 19.4 draws: it names a field "held with a value that is empty", not a field omitted. So "required" means "must be supplied" on creation and "may not be blanked" on an edit. Without that split, correcting only a `message` would be rejected for not restating the name and email, and partial update (Requirement 19.7) would be unimplementable. The profile still decides *which* fields are subject to the rule; `$mode` decides only whether absence counts as a violation.
 
+### Start and end dates (Requirements 2.14, 3.6, 3.19, 3.20)
+
+The rule — an end date may equal the start date or be later, never earlier — was already enforced by the Validator (`ends_before_start`) for the webhook, manual creation and edit, by the store (`meh_store_invalid_range`) and by `BookingCreator` (`meh_booking_invalid_range`). Three gaps are closed:
+
+- *The webhook dropped a reversed pair.* `IntakeEndpoint::range_between()` returned null for an end before the start, so the pair vanished and an alternative could become the ideal range. It now passes the pair through and the Validator refuses the submission, with the rejection recorded like any other.
+- *Refusals named a code, not a reason.* `Validator::messages( $errors, $fields )` turns the code map into sentences, naming a reversed range by rank (`reversed_range_index()`); the create and edit 400s and the webhook's `created: false` response carry it as `messages` beside `errors`.
+- *The hub let a reversed pair be entered.* `src/dateRange.js` holds the rule (`isReversed`, `withStart`, `anyReversed`) and `DateRangeInputs` renders every start/end pair with it: the end input's `min` is the start; moving the start past the end moves the end and announces "End date moved to match your new start date." in a polite live region; a reversed pair (typed, pasted, or stored before the rule) marks the end input `aria-invalid` and shows "The end date is before the start date. Choose the same day or a later one." tied to it by `aria-describedby`, in dark red `#8a1f1f` (8.9:1) and words. The enquiry form disables Save ("Fix the dates above to save."), the convert panel keeps Create booking disabled, and both list filters use the same component. An older enquiry holding a reversed range still opens; its edit form flags the range and saves once it is fixed.
+
 ### FieldMapper
 
 ```php
@@ -1210,9 +1218,15 @@ And *for any* sequence of manual enquiry creation requests, of any length, holdi
 
 **Validates: Requirements 21.1, 21.2, 21.4, 21.5, 21.6**
 
+### Property 50: An end date before its start date is refused, wherever it sits
+
+*For any* one to three candidate ranges, under either profile and either mode, validation fails with `ends_before_start` on `date_ranges` exactly when some range's end date is earlier than its start date; a one-day range passes; and `Validator::messages()` names the first reversed range ("ideal dates" or "alternative dates N") in a plain sentence.
+
+**Validates: Requirements 3.6, 3.19**
+
 ### Coverage check against the amended requirements
 
-Every acceptance criterion in the amended requirements document is either carried by one of the 49 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
+Every acceptance criterion in the amended requirements document is either carried by one of the 50 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
 
 The webhook-intake criteria land as before: 2.1–2.6 and 2.13 in Property 6; 2.10 in Property 8; 2.11 in Property 9; 2.7, 2.8, 2.9 and 2.12 in the unit and settings tests; 4.1, 5.7 and 5.8 in Property 13; 4.6 and 4.7 in Property 15; 4.8 in the route-registration tests; 16.8 in Property 6; 16.10, 16.11, 16.12, 16.14 and 16.15 in Property 7, with the `hash_equals` half of 16.10 and the Settings warning half of 16.15 in the unit tests; 16.9 in Property 37 and in the route-registration tests; 16.13 in the settings tests.
 

@@ -8,7 +8,7 @@
  *
  * **Validates: Requirement 14.12**
  */
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { respondWith } from '../testing/apiFetchMock';
 import BookingsManager from './BookingsManager';
@@ -196,5 +196,35 @@ describe( 'BookingsManager acknowledgement (Requirement 20)', () => {
 			).toBeGreaterThan( 0 )
 		);
 		expect( container.querySelectorAll( 'tr.is-new' ) ).toHaveLength( 1 );
+	} );
+} );
+
+describe( 'BookingsManager date filter (Requirement 3.20)', () => {
+	it( 'keeps the To date on or after the From date', async () => {
+		apiFetch.mockImplementation(
+			respondWith( {
+				'GET bookings': () => BOOKINGS,
+				'GET calendars': () => ( { available: true, calendars: [] } ),
+			} )
+		);
+
+		render( <BookingsManager /> );
+
+		await waitFor( () =>
+			expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy()
+		);
+
+		fireEvent.change( screen.getByLabelText( 'From' ), {
+			target: { value: '2026-05-10' },
+		} );
+		expect( screen.getByLabelText( 'To' ).getAttribute( 'min' ) ).toBe( '2026-05-10' );
+
+		fireEvent.change( screen.getByLabelText( 'To' ), {
+			target: { value: '2026-05-01' },
+		} );
+		expect( screen.getByLabelText( 'To' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+
+		// Let the reads the filter changes started settle inside the test.
+		await act( async () => {} );
 	} );
 } );

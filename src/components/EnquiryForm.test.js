@@ -312,3 +312,119 @@ describe( 'EnquiryForm in edit mode', () => {
 		] );
 	} );
 } );
+
+describe( 'EnquiryForm date ranges stay the right way round (Requirement 3.20)', () => {
+	it( 'starts each end date picker at its own start date', () => {
+		render( <EnquiryForm /> );
+
+		fireEvent.change( dateInput( 0, 'Start date' ), {
+			target: { value: '2026-06-01' },
+		} );
+		fireEvent.change( dateInput( 1, 'Start date' ), {
+			target: { value: '2026-07-10' },
+		} );
+
+		expect( dateInput( 0, 'End date' ).getAttribute( 'min' ) ).toBe( '2026-06-01' );
+		expect( dateInput( 1, 'End date' ).getAttribute( 'min' ) ).toBe( '2026-07-10' );
+		expect( dateInput( 2, 'End date' ).getAttribute( 'min' ) ).toBeNull();
+	} );
+
+	it( 'moves the end date to a start date moved past it, and says so', () => {
+		render( <EnquiryForm /> );
+
+		fireEvent.change( dateInput( 1, 'Start date' ), {
+			target: { value: '2026-06-01' },
+		} );
+		fireEvent.change( dateInput( 1, 'End date' ), {
+			target: { value: '2026-06-03' },
+		} );
+		fireEvent.change( dateInput( 1, 'Start date' ), {
+			target: { value: '2026-06-09' },
+		} );
+
+		expect( dateInput( 1, 'End date' ).value ).toBe( '2026-06-09' );
+		expect(
+			screen.getByText( 'End date moved to match your new start date.' )
+		).toBeTruthy();
+	} );
+
+	it( 'shows an error tied to the end date and disables Save while any range is reversed', () => {
+		apiFetch.mockImplementation( respondWith( {} ) );
+
+		render( <EnquiryForm /> );
+
+		fillRequired( { date: '2026-06-05' } );
+
+		const save = screen.getByRole( 'button', { name: 'Create enquiry' } );
+		expect( save.disabled ).toBe( false );
+
+		// Typed or pasted: the picker's `min` does not stop this.
+		fireEvent.change( dateInput( 0, 'End date' ), {
+			target: { value: '2026-06-01' },
+		} );
+
+		const end = dateInput( 0, 'End date' );
+		const error = screen.getByText(
+			'The end date is before the start date. Choose the same day or a later one.'
+		);
+
+		expect( end.getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+		expect( end.getAttribute( 'aria-describedby' ) ).toBe( error.id );
+		expect( save.disabled ).toBe( true );
+		expect( screen.getByText( 'Fix the dates above to save.' ) ).toBeTruthy();
+
+		fireEvent.click( save );
+		expect( apiFetch ).not.toHaveBeenCalled();
+
+		// A one-day range is fine.
+		fireEvent.change( end, { target: { value: '2026-06-05' } } );
+		expect( save.disabled ).toBe( false );
+	} );
+
+	it( 'opens an older enquiry holding a reversed range, flags it, and saves once it is fixed', async () => {
+		const sent = [];
+
+		apiFetch.mockImplementation(
+			respondWith( {
+				'PATCH enquiries/12': ( options ) => {
+					sent.push( options.data );
+
+					return { id: 12 };
+				},
+			} )
+		);
+
+		render(
+			<EnquiryForm
+				enquiry={ {
+					id: 12,
+					first_name: 'Grace',
+					last_name: 'Hopper',
+					email: 'grace@example.com',
+					date_ranges: [
+						{ start: '2026-06-01', end: '2026-06-03' },
+						{ start: '2026-07-10', end: '2026-07-02' },
+					],
+				} }
+			/>
+		);
+
+		const save = screen.getByRole( 'button', { name: 'Save changes' } );
+
+		expect( dateInput( 1, 'End date' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+		expect( save.disabled ).toBe( true );
+
+		fireEvent.change( dateInput( 1, 'End date' ), {
+			target: { value: '2026-07-12' },
+		} );
+
+		expect( save.disabled ).toBe( false );
+		fireEvent.click( save );
+
+		await waitFor( () => expect( sent ).toHaveLength( 1 ) );
+		expect( sent[ 0 ].date_ranges[ 1 ] ).toEqual( {
+			start: '2026-07-10',
+			end: '2026-07-12',
+		} );
+	} );
+} );

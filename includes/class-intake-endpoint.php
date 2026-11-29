@@ -572,9 +572,13 @@ class IntakeEndpoint {
 
 		return new \WP_REST_Response(
 			array(
-				'created' => false,
-				'reason'  => isset( $result['reason'] ) ? (string) $result['reason'] : '',
-				'errors'  => isset( $result['errors'] ) ? (array) $result['errors'] : array(),
+				'created'  => false,
+				'reason'   => isset( $result['reason'] ) ? (string) $result['reason'] : '',
+				'errors'   => isset( $result['errors'] ) ? (array) $result['errors'] : array(),
+				// A sentence per failing field for whoever reads the sender's
+				// log — "The end date of the ideal dates is before its start
+				// date." rather than `ends_before_start` (Requirement 3.19).
+				'messages' => Validator::messages( isset( $result['errors'] ) ? (array) $result['errors'] : array(), $fields ),
 			),
 			200
 		);
@@ -818,19 +822,25 @@ class IntakeEndpoint {
 	 * in is understood the same way. A single day is a range whose bounds match,
 	 * which is what a visitor picking one date produces.
 	 *
-	 * An end before the start, or either bound failing to parse, returns null
-	 * rather than a guess about which of the two the sender meant.
+	 * Either bound failing to parse returns null rather than a guess about what
+	 * the sender meant.
+	 *
+	 * An end before the start is passed through as given, not dropped
+	 * (Requirements 2.14, 3.6). Dropping it used to let a reversed ideal pair vanish
+	 * and an alternative quietly take its place, creating an enquiry for dates
+	 * nobody chose; passed through, the Validator refuses the whole submission
+	 * with `ends_before_start` and a message naming the pair, and the rejection
+	 * is recorded like any other.
 	 *
 	 * @param mixed $start Submitted start date value.
 	 * @param mixed $end   Submitted end date value.
-	 * @return array{start:string,end:string}|null Null when the pair does not
-	 *                                             describe a usable range.
+	 * @return array{start:string,end:string}|null Null when a bound cannot be read.
 	 */
 	protected static function range_between( $start, $end ) {
 		$start_date = Validator::parse_date( $start );
 		$end_date   = Validator::parse_date( $end );
 
-		if ( null === $start_date || null === $end_date || $end_date < $start_date ) {
+		if ( null === $start_date || null === $end_date ) {
 			return null;
 		}
 
