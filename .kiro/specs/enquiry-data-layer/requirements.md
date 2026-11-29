@@ -481,3 +481,18 @@ These points were confirmed with the product owner and are treated as fixed inpu
 5. THE single-enquiry route SHALL return the clashes found as `clashes`, each naming whether it is a booking or an enquiry, its identifier, its dates, its status, the calendar or enquirer name, and which of the Enquiry's Candidate Date Ranges it overlaps; THE list route SHALL return `has_clash` on every row; THE Enquiry Hub SHALL show a warning banner naming each clash on the Enquiry and a "Clash" badge on its list row, with colours meeting WCAG AA contrast at least and AAA where possible.
 6. A clash SHALL NOT disable, hide or refuse any status transition, edit or conversion, and finding clashes SHALL write nothing to any table.
 
+### Requirement 22: Phone and Tablet Layout
+
+*(Added 29 Nov 2026.)*
+
+**User Story:** As a member of the management team, I want to use the whole hub on a phone, so that I can read the lists, open an enquiry, acknowledge a booking and convert an enquiry away from a desk.
+
+#### Acceptance Criteria
+
+1. AT a viewport width of 782px or less, THE Enquiry Hub SHALL show no horizontal scrolling of the page or of its main column at widths from 360px; the month calendar grid MAY scroll sideways inside its own box, SHALL keep each calendar's name pinned while it does, and SHALL say "Swipe sideways to see the whole month."
+2. AT those widths, THE Enquiry Hub SHALL show the enquiry list and the bookings list as cards: one card per row, each value with its column's name beside it, the row's actions full width at the foot of the card, and the new-enquiry and unacknowledged-booking highlighting, the Clash, New, Test and status badges and the event type kept.
+3. AT those widths, every button, button-styled link, select, text input, navigation item, list-row link and dialog control SHALL be at least 44px tall, and controls that sit side by side SHALL wrap or stack; body text and form inputs SHALL be at least 16px.
+4. AT those widths, side-by-side layouts (filters, the enquiry detail grid, the convert panel's dates, the enquiry form's date ranges) SHALL stack in one column, and dialogs SHALL fit the screen and scroll inside themselves.
+5. THE closed navigation drawer SHALL be hidden from keyboard focus and assistive technology, and SHALL cast no shadow on the page.
+6. THE hub's front-end route SHALL carry `<meta name="viewport" content="width=device-width, initial-scale=1">`, and THE desktop layout above 782px SHALL be unchanged by these criteria.
+

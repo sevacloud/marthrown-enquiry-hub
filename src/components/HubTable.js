@@ -106,7 +106,12 @@ export default function HubTable( {
 				</div>
 			) }
 
-			<table className="widefat striped meh-table">
+			{ /* On a phone the same table reads as a stack of cards (see
+			     `.meh-table--cards` in index.scss): each cell carries its
+			     column's name in `data-label`, which the stylesheet shows
+			     beside the value once the header row is hidden. One markup
+			     for every width, so nothing measures the screen in JS. */ }
+			<table className="widefat striped meh-table meh-table--cards">
 				<thead>
 					<tr>
 						{ columns.map( ( column ) => (
@@ -116,14 +121,14 @@ export default function HubTable( {
 				</thead>
 				<tbody>
 					{ loading && 0 === rows.length && (
-						<tr>
+						<tr className="meh-row--message">
 							<td colSpan={ columns.length }>
 								<Spinner />
 							</td>
 						</tr>
 					) }
 					{ ! loading && 0 === rows.length && (
-						<tr>
+						<tr className="meh-row--message">
 							<td colSpan={ columns.length }>{ emptyText }</td>
 						</tr>
 					) }
@@ -136,7 +141,11 @@ export default function HubTable( {
 							}
 						>
 							{ columns.map( ( column ) => (
-								<td key={ column.key }>
+								<td
+									key={ column.key }
+									data-label={ column.label || undefined }
+									className={ `meh-cell meh-cell--${ column.key }` }
+								>
 									{ renderCell( row, column ) }
 								</td>
 							) ) }

@@ -706,6 +706,17 @@ The two new routes take `Auth::rest_permission` like every other route in the na
 
 Both modes render per-field errors from the 400 response's `errors` map against the fields it names, so a multi-field validation failure is reported in one pass rather than one field at a time. The form never renders or submits `status`, `source`, `is_test`, `booking_id` or the payload snapshot.
 
+### Phone and tablet layout (Requirement 22)
+
+One breakpoint, 782px, the width WordPress switches its own admin to touch at and the one the nav drawer already used. Everything is CSS in `src/index.scss` (one `@media screen and (max-width: 782px)` block) and a few lines in `assets/frontend.css`; no JavaScript measures the screen, and no UI library is added.
+
+- *Cards.* `HubTable` renders the same table at every width, with `meh-table--cards` on it and `data-label` plus `meh-cell--<column key>` on each cell. Below the breakpoint the header row is visually hidden, each row is a bordered card, each cell shows its label in a fixed left column via `td::before { content: attr(data-label) }`, the first cell is the card's title and the actions cell runs full width with large buttons. `tr.is-new` keeps the cream tint and rust edge. The card rules are prefixed `.meh-app .meh-table` because `frontend.css`, which styles `.widefat td`, loads after the app stylesheet.
+- *Targets and text.* Buttons, link-buttons, selects (including `@wordpress/components`' 32px select), inputs, nav items, the list-row name link, the trail toggle and the status dialog's buttons are 44px tall; inputs and body text are 16px (which also stops iOS zooming on focus). Tick boxes keep their 24px box with the whole 44px label row as the target; links inside sentences are left inline, as the target-size rule exempts them.
+- *Stacking.* Filters, the enquiry detail grid (label above value), the convert panel dates, the form's ranges and the action rows stack or wrap.
+- *Drawer.* Closed, it is `visibility: hidden` after its slide, which removes the shadow that showed down the left edge and takes its links out of the tab order.
+- *Calendar.* The month grid keeps its own sideways scroller (`meh-scroll-x`), with a 104px pinned name column and a "Swipe sideways" hint.
+- *Keyboard.* `.meh-main` sets `scroll-padding-block`, so a focused field is scrolled clear of the on-screen keyboard's edge.
+
 ### Extension points
 
 | Hook | Type | Purpose |

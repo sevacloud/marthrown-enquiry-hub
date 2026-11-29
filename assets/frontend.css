@@ -128,6 +128,17 @@ body.meh-frontend > .meh-staging-banner {
 	.meh-frontend-user {
 		display: none;
 	}
+
+	/* A tall enough tap target for the site link, and a slimmer bar. */
+	.meh-frontend-header {
+		padding: 6px 16px;
+	}
+
+	.meh-frontend-sitename {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
 }
 
 /* Provide WP-admin-like table styling on the front end, since the wp-admin

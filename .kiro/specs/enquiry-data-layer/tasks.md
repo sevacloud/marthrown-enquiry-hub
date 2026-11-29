@@ -665,6 +665,16 @@ The design defines 52 correctness properties. Each one gets its own property-bas
     - **Validates: Requirements 12.4, 12.19, 3.10**
   - [x] 26.5 Jest tests for the column, the empty case and the filter
 
+- [x] 27. Make the hub work well on mobile (added 29 Nov 2026)
+  - [x] 27.1 `HubTable`: `meh-table--cards`, `data-label` and `meh-cell--<key>` on cells, `meh-row--message` on message rows
+    - _Requirements: 22.2_
+  - [x] 27.2 Mobile stylesheet: cards, 44px targets, 16px text, stacked filters, detail grid, convert dates and form ranges, dialog controls, drawer hidden when closed, calendar name column and swipe hint
+    - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5_
+  - [x] 27.3 Check every screen at 360, 390, 430, 768 and 1280px in Chromium for sideways scroll and small targets, before and after; desktop unchanged
+    - _Requirements: 22.1, 22.3, 22.6_
+  - [x] 27.4 Jest tests for the card markup
+    - _Requirements: 22.2_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP

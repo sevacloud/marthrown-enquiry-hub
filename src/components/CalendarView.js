@@ -372,7 +372,17 @@ export default function CalendarView() {
 			) }
 
 			{ ! loading && available && (
-				<div className="meh-calendar-grid-wrap">
+				<>
+				<p className="meh-calendar-swipe-hint">
+					{ __(
+						'Swipe sideways to see the whole month.',
+						'marthrown-enquiry-hub'
+					) }
+				</p>
+				{ /* `meh-scroll-x`: a deliberate sideways scroller — the
+				     month is a grid, and only this box scrolls, never the
+				     page. */ }
+				<div className="meh-calendar-grid-wrap meh-scroll-x">
 					{ calendars.length === 0 && (
 						<p>{ __( 'No calendars found.', 'marthrown-enquiry-hub' ) }</p>
 					) }
@@ -495,6 +505,7 @@ export default function CalendarView() {
 						);
 					} ) }
 				</div>
+				</>
 			) }
 		</section>
 	);
