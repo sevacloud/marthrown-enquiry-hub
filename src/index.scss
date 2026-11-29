@@ -1528,3 +1528,389 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	border: 0;
 }
 
+
+/* --- Phones and small tablets ---------------------------------------------
+ *
+ * Same 782px breakpoint as the nav drawer above, so the whole hub switches to
+ * its touch layout at one width. Everything here is layout and sizing; no
+ * colour changes, so every pairing keeps the contrast stated where it is set.
+ *
+ * Aims, from the mobile task: nothing scrolls sideways at 360px, every control
+ * is at least 44px tall to tap, body text is 16px, and lists read as cards.
+ */
+@media screen and (max-width: 782px) {
+
+	/* 16px body text. Inputs at 16px also stop iOS zooming the page when one
+	   is focused. */
+	.meh-main {
+		font-size: 16px;
+		/* When a field is focused and the on-screen keyboard opens, browsers
+		   scroll it into view; this keeps it clear of the edge rather than
+		   tucked under the keyboard's suggestion bar. */
+		scroll-padding-block: 24px 96px;
+	}
+
+	.meh-main input:not([type='checkbox']):not([type='radio']),
+	.meh-main select,
+	.meh-main textarea {
+		font-size: 16px;
+		min-height: 44px;
+		box-sizing: border-box;
+		max-width: 100%;
+	}
+
+	/* Every button and button-styled link: 44px tall to tap, with room
+	   between neighbours. */
+	/* `.meh-frontend` too, for weight over frontend.css's own `.button`,
+	   which loads later and would put a link-button's text in its corner. */
+	.meh-frontend .meh-app .button,
+	.meh-app .button,
+	.meh-app .components-button,
+	.meh-app button.meh-period-tab,
+	.meh-burger,
+	.meh-sidenav__close {
+		min-height: 44px;
+		box-sizing: border-box;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 15px;
+	}
+
+	.meh-sidenav li button,
+	.meh-sidenav li a {
+		min-height: 44px;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+	}
+
+	/* @wordpress/components selects set their own 32px height. */
+	.meh-main select.components-select-control__input {
+		height: 44px !important;
+		min-height: 44px;
+	}
+
+	/* Tick boxes: the whole row, label included, is the tap target. */
+	.meh-main .components-checkbox-control {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+
+		label {
+			padding: 10px 0;
+		}
+	}
+
+	/* The trail toggle and the stand-alone links in the detail panel. */
+	.meh-detail summary {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+	}
+
+	.meh-detail a.meh-detail__link {
+		display: inline-block;
+		padding: 12px 0;
+	}
+
+	/* The name in each list row opens the enquiry: a tall enough target. */
+	.meh-row-open {
+		min-height: 44px;
+		text-align: left;
+	}
+
+	/* The closed drawer is off screen; hide it from keyboard and screen
+	   readers too, and drop its shadow, which otherwise showed as a grey band
+	   down the left edge. `visibility` waits for the slide to finish. */
+	.meh-layout:not(.is-nav-open) .meh-sidenav {
+		visibility: hidden;
+		box-shadow: none;
+		transition: transform 0.2s ease, visibility 0s linear 0.2s;
+	}
+
+	/* Section bars: the buttons wrap under the title when they must. */
+	.meh-header-actions {
+		flex-wrap: wrap;
+		gap: 8px;
+		width: 100%;
+	}
+
+	/* Status and period tabs wrap onto as many rows as they need. */
+	.meh-period-tabs {
+		gap: 8px;
+	}
+
+	/* Filters stack, each the full width. */
+	.meh-list-toolbar {
+		flex-direction: column;
+		align-items: stretch;
+
+		input[type='search'] {
+			min-width: 0;
+			width: 100%;
+		}
+
+		.meh-date-label {
+			font-size: 13px;
+
+			input,
+			select {
+				width: 100%;
+			}
+		}
+
+		.meh-export-button {
+			margin-left: 0;
+			align-self: flex-start;
+		}
+	}
+
+	/* --- Lists as cards ---
+	   The table stays a table in the markup (one source of truth for both
+	   widths); here each row becomes a card and each cell a "Label value"
+	   line, the label coming from the cell's data-label. */
+	/* `.meh-app .meh-table` for weight: frontend.css loads after this
+	   stylesheet and styles `.widefat td` itself. */
+	.meh-app .meh-table.meh-table--cards {
+		border: 0;
+		background: transparent;
+		font-size: 16px;
+
+		thead {
+			/* Hidden from sight only; the labels are repeated per cell.
+			   `display: block` first, because a table header group ignores
+			   the size and clip that hide it. */
+			display: block;
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0, 0, 0, 0);
+			white-space: nowrap;
+		}
+
+		tbody,
+		tr,
+		td {
+			display: block;
+			width: 100%;
+			box-sizing: border-box;
+		}
+
+		tbody tr {
+			margin: 0 0 12px;
+			padding: 6px 0;
+			border: 1px solid #c3c4c7;
+			border-radius: 6px;
+			background: #fff;
+		}
+
+		tbody tr.meh-row--message {
+			border-style: dashed;
+		}
+
+		/* The label sits in a fixed column on the left and the value flows
+		   normally beside it, so a cell holding several things (an email and
+		   a phone number, dates and a Clash badge) keeps them together. */
+		td {
+			position: relative;
+			padding: 6px 12px 6px calc(12px + 7.5rem);
+			border: 0;
+			overflow-wrap: anywhere;
+			min-height: 24px;
+		}
+
+		td[data-label]::before {
+			content: attr(data-label);
+			position: absolute;
+			top: 8px;
+			left: 12px;
+			width: 7rem;
+			font-size: 13px;
+			font-weight: 600;
+			color: #50575e;
+		}
+
+		/* The first cell is the card's title: no label, bigger. */
+		td:first-child {
+			padding-left: 12px;
+			font-size: 17px;
+			font-weight: 600;
+		}
+
+		td:first-child::before {
+			content: none;
+		}
+
+		/* The actions go full width under the details, as big buttons. */
+		td.meh-cell--actions {
+			padding-left: 12px;
+			padding-top: 8px;
+		}
+
+		td.meh-cell--actions::before {
+			content: none;
+		}
+
+		.meh-row-actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+
+			.button {
+				flex: 1 1 8rem;
+			}
+		}
+
+		/* New enquiries and unacknowledged bookings keep their tint and the
+		   rust bar, now down the card's left edge. */
+		/* `!important` beats the table's odd-row striping, which is more
+		   specific and would otherwise blank the tint on every other card. */
+		tbody tr.is-new {
+			background: #fff8e5 !important;
+			border-left: 6px solid #8a2a0a;
+		}
+
+		tbody tr.is-new > td,
+		tbody tr.is-new > td:first-child {
+			background: transparent;
+			box-shadow: none;
+		}
+	}
+
+	/* --- Enquiry detail --- */
+	.meh-detail__grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+
+		dt {
+			margin-top: 10px;
+		}
+
+		dd {
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	.meh-detail__actions {
+		flex-wrap: wrap;
+		gap: 8px;
+
+		.button {
+			flex: 1 1 10rem;
+		}
+	}
+
+	/* Convert panel: everything full width, stacked. */
+	.meh-detail__convert select,
+	.meh-detail__convert input,
+	.meh-detail__convert .components-select-control {
+		width: 100%;
+	}
+
+	.meh-detail__convert-dates {
+		flex-direction: column;
+		align-items: stretch;
+
+		> .meh-date-label {
+			width: 100%;
+		}
+
+		.meh-date-label input {
+			width: 100%;
+		}
+	}
+
+	.meh-handoff .button.meh-handoff__open {
+		width: 100%;
+	}
+
+	/* Enquiry form: each date range stacks. */
+	.meh-form__range {
+		flex-direction: column;
+		align-items: stretch;
+
+		.meh-date-label input {
+			width: 100%;
+		}
+	}
+
+	.meh-form__actions {
+		flex-wrap: wrap;
+
+		.button {
+			flex: 1 1 10rem;
+		}
+	}
+
+	/* Dialogs: @wordpress/components already makes a modal fill a phone
+	   screen and scroll inside itself. They render outside `.meh-app`, so
+	   their buttons are sized here directly. */
+	.meh-status-modal .button,
+	.meh-status-modal .components-modal__header .components-button {
+		min-height: 44px;
+		min-width: 44px;
+		font-size: 16px;
+	}
+
+	/* The close button is `is-compact`, which fixes its width at 32px. */
+	.meh-status-modal .components-modal__header .components-button.has-icon {
+		width: 44px !important;
+		height: 44px !important;
+	}
+
+	.meh-status-modal textarea {
+		font-size: 16px;
+	}
+
+	/* --- Calendar --- the month is a grid, so it keeps scrolling sideways
+	   inside its own box (the page does not). The pinned calendar names take
+	   less of the width. */
+	.meh-calendar-rowhead {
+		flex-basis: 104px;
+		font-size: 14px;
+		overflow-wrap: anywhere;
+	}
+
+	.meh-calendar-row {
+		min-width: 1034px;
+	}
+
+	.meh-calendar-swipe-hint {
+		display: block;
+	}
+
+	/* Month arrows and booking bars big enough to tap. */
+	.meh-calendar-nav__arrow.components-button {
+		min-width: 44px;
+	}
+
+	.meh-calendar-booking {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		box-sizing: border-box;
+	}
+
+	/* Drawer: the settings icon and the account links. */
+	.meh-sidenav ul.meh-sidenav__links a.meh-sidenav__settings {
+		min-width: 44px;
+		justify-content: center;
+	}
+
+	.meh-sidenav__account a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+	}
+}
+
+/* Shown on narrow screens only (see above). */
+.meh-calendar-swipe-hint {
+	display: none;
+	margin: 6px 0;
+	color: #50575e;
+	font-size: 14px;
+}
