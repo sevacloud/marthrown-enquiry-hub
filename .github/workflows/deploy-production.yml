@@ -25,14 +25,21 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        # The action itself runs on Node 24 from v5 on; v4 ran on Node 20,
+        # which GitHub warns is deprecated. `node-version` below is the Node
+        # the plugin is *built* with, which is a separate setting.
+        uses: actions/setup-node@v7
         with:
           node-version: 20
+          # This job holds the SFTP secrets, so no dependency cache is restored
+          # into it. (setup-node v6+ only auto-caches when package.json names a
+          # packageManager, which ours does not; this keeps it off regardless.)
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm install
