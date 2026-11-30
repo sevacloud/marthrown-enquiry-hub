@@ -464,4 +464,104 @@ class FrontendRouteTest extends WP_UnitTestCase {
 			'A request without the query var should be left alone.'
 		);
 	}
+
+	/* ---------------------------------------------------------------------
+	 * Signing in and coming back
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * A login-hiding security plugin's own address wins over the hand-built
+	 * slug, because a URL in any other form is what such a plugin refuses with
+	 * a "forbidden for security reasons" page.
+	 *
+	 * @return void
+	 */
+	public function test_a_security_plugins_login_address_is_used_when_it_offers_one() {
+		$masked = static function ( $url, $redirect ) {
+			$out = home_url( '/hidden-door/' );
+
+			return $redirect ? add_query_arg( 'redirect_to', rawurlencode( $redirect ), $out ) : $out;
+		};
+
+		add_filter( 'login_url', $masked, 10, 2 );
+
+		$url = Auth::login_url( FrontendBookings::url() );
+
+		remove_filter( 'login_url', $masked, 10 );
+
+		$this->assertStringStartsWith( home_url( '/hidden-door/' ), $url );
+		$this->assertStringContainsString( rawurlencode( FrontendBookings::url() ), $url );
+	}
+
+	/**
+	 * With no plugin moving it, the site's login slug is used, as before.
+	 *
+	 * @return void
+	 */
+	public function test_without_a_security_plugin_the_login_slug_is_used() {
+		$this->assertStringStartsWith( home_url( '/' . MEH_LOGIN_SLUG . '/' ), Auth::login_url( FrontendBookings::url() ) );
+	}
+
+	/**
+	 * Signing in returns to the exact hub page asked for — a view and an open
+	 * enquiry — and never to anywhere off the hub.
+	 *
+	 * @return void
+	 */
+	public function test_signing_in_returns_to_the_page_asked_for_and_only_to_the_hub() {
+		wp_set_current_user( 0 );
+
+		$asked = home_url( '/bookings/calendar/?enquiry=12' );
+		$gate  = FrontendBookings::gate( $asked );
+
+		$this->assertSame( 'redirect', $gate['action'] );
+		$this->assertStringContainsString( rawurlencode( $asked ), $gate['url'] );
+
+		foreach ( array(
+			'https://evil.example/bookings/',
+			home_url( '/wp-admin/' ),
+			home_url( '/bookingsx/' ),
+			'//evil.example/bookings/',
+			'',
+		) as $bad ) {
+			$this->assertSame( FrontendBookings::url(), FrontendBookings::return_url( $bad ), 'Falls back to the hub for ' . $bad );
+		}
+
+		$this->assertSame( home_url( '/bookings' ), FrontendBookings::return_url( '/bookings' ) );
+		$this->assertSame( home_url( '/bookings/?enquiry=3' ), FrontendBookings::return_url( '/bookings/?enquiry=3' ) );
+	}
+
+	/**
+	 * When a security plugin drops `redirect_to`, WordPress falls back to the
+	 * dashboard; the return cookie sends a hub user back to the hub instead.
+	 * Ordinary logins, and users without hub access, are left alone.
+	 *
+	 * @return void
+	 */
+	public function test_the_return_cookie_brings_a_hub_user_back_when_redirect_to_was_dropped() {
+		$staff      = self::factory()->user->create_and_get( array( 'role' => 'administrator' ) );
+		$subscriber = self::factory()->user->create_and_get( array( 'role' => 'subscriber' ) );
+
+		$_COOKIE[ FrontendBookings::RETURN_COOKIE ] = '/bookings/calendar/';
+
+		$this->assertSame(
+			home_url( '/bookings/calendar/' ),
+			FrontendBookings::login_redirect( admin_url(), admin_url(), $staff ),
+			'Dropped redirect_to: back to the hub page.'
+		);
+		$this->assertArrayNotHasKey( FrontendBookings::RETURN_COOKIE, $_COOKIE, 'The cookie is used once.' );
+
+		$_COOKIE[ FrontendBookings::RETURN_COOKIE ] = '/bookings/';
+		$this->assertSame( admin_url(), FrontendBookings::login_redirect( admin_url(), admin_url(), $subscriber ), 'No hub access: unchanged.' );
+
+		$_COOKIE[ FrontendBookings::RETURN_COOKIE ] = '/bookings/';
+		$this->assertSame( home_url( '/shop/' ), FrontendBookings::login_redirect( home_url( '/shop/' ), home_url( '/shop/' ), $staff ), 'Another page was asked for: unchanged.' );
+
+		$_COOKIE[ FrontendBookings::RETURN_COOKIE ] = 'https://evil.example/';
+		$this->assertSame( FrontendBookings::url(), FrontendBookings::login_redirect( admin_url(), '', $staff ), 'An off-site cookie goes to the hub root.' );
+
+		unset( $_COOKIE[ FrontendBookings::RETURN_COOKIE ] );
+		$this->assertSame( admin_url(), FrontendBookings::login_redirect( admin_url(), admin_url(), $staff ), 'No cookie: unchanged.' );
+	}
 }
+
