@@ -591,11 +591,15 @@ login redirect.
 
 Access is restricted:
 
-- Not logged in → redirected to the login page and back to `/bookings` after
-  login. The login URL honours the site's custom login slug via the
-  `MEH_LOGIN_SLUG` constant (default `admin-console`); set it to `''` to fall
-  back to `wp_login_url()`, or override the whole URL with the `meh_login_url`
-  filter.
+- Not logged in → redirected to the login page, and back to the exact hub page
+  they asked for (view and open enquiry included) after login. The login URL
+  is, in order: the address a login-hiding security plugin gives
+  `wp_login_url()` (so its masked form is used exactly); the site's login slug
+  from the `MEH_LOGIN_SLUG` constant (default `admin-console`); or plain
+  `wp_login_url()`. Override the whole URL with the `meh_login_url` filter. A
+  short-lived `meh_return_to` cookie (15 minutes, HTTP-only, hub paths only)
+  brings the user back to the hub even if the login screen drops
+  `redirect_to`.
 - Logged in without permission → `403`.
 - Allowed roles: `administrator`, `manager`, `operations` (administrators always
   pass). Adjust with the `meh_allowed_roles` filter:

@@ -496,6 +496,19 @@ These points were confirmed with the product owner and are treated as fixed inpu
 5. THE closed navigation drawer SHALL be hidden from keyboard focus and assistive technology, and SHALL cast no shadow on the page.
 6. THE hub's front-end route SHALL carry `<meta name="viewport" content="width=device-width, initial-scale=1">`, and THE desktop layout above 782px SHALL be unchanged by these criteria.
 
+### Requirement 23: Signing In to the Hub
+
+*(Added 30 Nov 2026.)*
+
+**User Story:** As a member of the management team, I want opening the hub while signed out to take me to the login screen and back to the page I asked for, so that I never land on an error page.
+
+#### Acceptance Criteria
+
+1. WHEN a visitor who is not signed in requests a hub address, THE Enquiry Hub SHALL redirect them to the site's login screen carrying that address as the return URL, keeping the view and any query (such as an open enquiry).
+2. THE login screen address SHALL be the one `wp_login_url()` returns WHERE a plugin has moved it away from `wp-login.php` (a login-hiding security plugin); otherwise `/{MEH_LOGIN_SLUG}/` with `redirect_to`; otherwise `wp_login_url()`; and SHALL remain overridable through the `meh_login_url` filter.
+3. THE return URL SHALL be accepted only WHERE it is a hub address on the site's own host; any other value SHALL fall back to the hub's Overview.
+4. WHEN a user who may use the hub signs in within 15 minutes of being sent to log in, AND WordPress would send them to the dashboard because the login screen dropped the return URL, THE Enquiry Hub SHALL send them to the hub page they asked for instead, using a short-lived, HTTP-only, same-site cookie holding that hub path; THE cookie SHALL be used once, and SHALL change nothing for other logins or for users without hub access.
+
 ### Requirement 24: Separate Enquiry Management and the Enquiry Calendar
 
 *(Added 30 Nov 2026.)*

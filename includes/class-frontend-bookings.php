@@ -81,6 +81,10 @@ class FrontendBookings {
 		add_filter( 'query_vars', array( __CLASS__, 'add_query_var' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_render' ) );
 
+		// Back to the hub after signing in, even when a security plugin on the
+		// login screen drops the `redirect_to` the hub sent (see remember_return()).
+		add_filter( 'login_redirect', array( __CLASS__, 'login_redirect' ), 20, 3 );
+
 		// Keep the hub out of search engines.
 		add_filter( 'wp_robots', array( __CLASS__, 'filter_robots' ) );
 		add_filter( 'robots_txt', array( __CLASS__, 'filter_robots_txt' ), 10, 1 );
@@ -355,13 +359,17 @@ class FrontendBookings {
 	 * Separated from `maybe_render()` because that method ends in `exit` on
 	 * every branch, which is untestable. This one only decides.
 	 *
+	 * @param string $return_to The hub address the visitor asked for (a view, an
+	 *                          open enquiry), so signing in lands exactly there.
+	 *                          Anything that is not a hub address falls back to
+	 *                          the Overview.
 	 * @return array{action:string, url:string} `action` is `redirect`, `deny` or `render`.
 	 */
-	public static function gate() {
+	public static function gate( $return_to = '' ) {
 		if ( ! is_user_logged_in() ) {
 			return array(
 				'action' => 'redirect',
-				'url'    => Auth::login_url( self::url() ),
+				'url'    => Auth::login_url( self::return_url( $return_to ) ),
 			);
 		}
 
@@ -379,6 +387,161 @@ class FrontendBookings {
 	}
 
 	/**
+	 * Cookie holding the hub address to return to after signing in.
+	 */
+	const RETURN_COOKIE = 'meh_return_to';
+
+	/**
+	 * How long that cookie lasts, in seconds: long enough to sign in.
+	 */
+	const RETURN_TTL = 900;
+
+	/**
+	 * The hub address to come back to: the one given when it is a hub address
+	 * on this site, otherwise the Overview.
+	 *
+	 * Only `/bookings/…` on this site's own host is accepted, so neither the
+	 * cookie nor a crafted request can turn the login screen into an open
+	 * redirect.
+	 *
+	 * @param string $candidate Absolute URL or site-relative path.
+	 * @return string Absolute URL.
+	 */
+	public static function return_url( $candidate = '' ) {
+		$candidate = (string) $candidate;
+		$hub       = self::url();
+
+		if ( '' === $candidate ) {
+			return $hub;
+		}
+
+		$home      = wp_parse_url( home_url( '/' ) );
+		$parts     = wp_parse_url( $candidate );
+		$home_host = isset( $home['host'] ) ? strtolower( $home['host'] ) : '';
+
+		if ( false === $parts || ( isset( $parts['host'] ) && strtolower( $parts['host'] ) !== $home_host ) ) {
+			return $hub;
+		}
+
+		$hub_path = (string) wp_parse_url( $hub, PHP_URL_PATH );
+		$path     = isset( $parts['path'] ) ? (string) $parts['path'] : '';
+
+		// `/bookings` itself, or anything under `/bookings/`.
+		if ( rtrim( $path, '/' ) !== rtrim( $hub_path, '/' ) && 0 !== strpos( $path, $hub_path ) ) {
+			return $hub;
+		}
+
+		$url = home_url( $path );
+
+		if ( ! empty( $parts['query'] ) ) {
+			$url .= '?' . $parts['query'];
+		}
+
+		return $url;
+	}
+
+	/**
+	 * The address of the current request, from the site's own host.
+	 *
+	 * @return string
+	 */
+	protected static function requested_url() {
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated by return_url().
+
+		return '' === $uri ? '' : home_url( $uri );
+	}
+
+	/**
+	 * Remember where to come back to, for a login screen that drops
+	 * `redirect_to`.
+	 *
+	 * A short-lived, HTTP-only, same-site cookie holding a hub path only.
+	 *
+	 * @param string $url Hub address.
+	 * @return void
+	 */
+	protected static function remember_return( $url ) {
+		if ( headers_sent() ) {
+			return;
+		}
+
+		$path  = (string) wp_parse_url( $url, PHP_URL_PATH );
+		$query = (string) wp_parse_url( $url, PHP_URL_QUERY );
+		$value = $path . ( '' !== $query ? '?' . $query : '' );
+
+		setcookie(
+			self::RETURN_COOKIE,
+			$value,
+			array(
+				'expires'  => time() + self::RETURN_TTL,
+				'path'     => defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/',
+				'domain'   => defined( 'COOKIE_DOMAIN' ) && COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			)
+		);
+	}
+
+	/**
+	 * After signing in, go back to the hub page the visitor asked for.
+	 *
+	 * WordPress has already worked out `$redirect_to`. It is left alone when
+	 * it is a hub address (the normal case) or anything other than the default
+	 * dashboard, so ordinary logins are unaffected. Only when it has fallen
+	 * back to the dashboard — the sign that a security plugin dropped the
+	 * hub's `redirect_to` — and the return cookie names a hub page, and the
+	 * user may use the hub, does this send them there. The cookie is cleared
+	 * either way.
+	 *
+	 * @param string           $redirect_to Where WordPress will send them.
+	 * @param string           $requested   The `redirect_to` the request carried.
+	 * @param \WP_User|\WP_Error $user      Who signed in.
+	 * @return string
+	 */
+	public static function login_redirect( $redirect_to, $requested = '', $user = null ) {
+		$cookie = isset( $_COOKIE[ self::RETURN_COOKIE ] ) ? (string) wp_unslash( $_COOKIE[ self::RETURN_COOKIE ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated by return_url().
+
+		if ( '' === $cookie || ! Auth::user_can_access( $user ) ) {
+			return $redirect_to;
+		}
+
+		self::forget_return();
+
+		$fell_back = '' === (string) $requested
+			|| 0 === strpos( (string) $redirect_to, admin_url() )
+			|| rtrim( (string) $redirect_to, '/' ) === rtrim( admin_url(), '/' );
+
+		return $fell_back ? self::return_url( $cookie ) : $redirect_to;
+	}
+
+	/**
+	 * Clear the return cookie.
+	 *
+	 * @return void
+	 */
+	protected static function forget_return() {
+		unset( $_COOKIE[ self::RETURN_COOKIE ] );
+
+		if ( headers_sent() ) {
+			return;
+		}
+
+		setcookie(
+			self::RETURN_COOKIE,
+			'',
+			array(
+				'expires'  => time() - 3600,
+				'path'     => defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/',
+				'domain'   => defined( 'COOKIE_DOMAIN' ) && COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			)
+		);
+	}
+
+	/**
 	 * Intercept the /bookings request and render the hub.
 	 */
 	public static function maybe_render() {
@@ -386,9 +549,12 @@ class FrontendBookings {
 			return;
 		}
 
-		$gate = self::gate();
+		$requested = self::requested_url();
+		$gate      = self::gate( $requested );
 
 		if ( 'redirect' === $gate['action'] ) {
+			self::remember_return( self::return_url( $requested ) );
+			nocache_headers();
 			wp_safe_redirect( $gate['url'] );
 			exit;
 		}

@@ -675,6 +675,14 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 27.4 Jest tests for the card markup
     - _Requirements: 22.2_
 
+- [x] 28. Send signed-out visitors to the login screen and back (added 30 Nov 2026)
+  - [x] 28.1 `Auth::login_url()` prefers a security plugin's `wp_login_url()`; `Auth::user_can_access()`
+    - _Requirements: 23.2_
+  - [x] 28.2 `FrontendBookings`: return to the exact hub page asked for (`return_url()`, hub addresses only); `meh_return_to` cookie and `login_redirect` fallback
+    - _Requirements: 23.1, 23.3, 23.4_
+  - [x] 28.3 Tests in `FrontendRouteTest`
+    - _Requirements: 23.1, 23.2, 23.3, 23.4_
+
 - [x] 29. Separate enquiries from bookings and add the enquiry calendar (added 30 Nov 2026)
   - [x] 29.1 `EnquiryStore::calendar()` and `GET /enquiries/calendar`
     - _Requirements: 24.1, 24.2_
