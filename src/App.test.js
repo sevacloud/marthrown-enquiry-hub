@@ -571,10 +571,10 @@ describe( 'App new-enquiry badge', () => {
 		render( <App /> );
 
 		await waitFor( () =>
-			expect( screen.getByText( '3 new enquiries' ) ).toBeTruthy()
+			expect( screen.getByText( '3 new' ) ).toBeTruthy()
 		);
 
-		const badge = screen.getByText( '3 new enquiries' );
+		const badge = screen.getByText( '3 new' );
 
 		expect( badge.className ).toBe( 'meh-nav-badge' );
 		expect( badge.closest( 'button' ).textContent ).toContain( 'Enquiries' );
@@ -593,7 +593,7 @@ describe( 'App new-enquiry badge', () => {
 		const { container } = render( <App /> );
 
 		await waitFor( () =>
-			expect( screen.getByText( '1 new enquiry' ) ).toBeTruthy()
+			expect( screen.getByText( '1 new' ) ).toBeTruthy()
 		);
 
 		total = 0;
@@ -624,13 +624,13 @@ describe( 'App new-booking badge', () => {
 		render( <App /> );
 
 		await waitFor( () =>
-			expect( screen.getByText( '2 new bookings' ) ).toBeTruthy()
+			expect( screen.getByText( '2 new' ) ).toBeTruthy()
 		);
 
 		// Read on the Enquiries page: the count comes from the app's own poll,
 		// not from the bookings list being on screen.
 		expect(
-			screen.getByText( '2 new bookings' ).closest( 'button' ).textContent
+			screen.getByText( '2 new' ).closest( 'button' ).textContent
 		).toContain( 'Bookings' );
 		expect( screen.queryByText( 'Ada Lovelace' ) ).toBeTruthy();
 		expect( document.querySelector( '.wpbs-bm' ) ).toBeNull();
