@@ -3,8 +3,13 @@
  * (Requirement 24.5), laid out like WP Booking System's own edit-calendar
  * screen: one month, weeks starting Monday, beside the list.
  *
- * Each day shows how many enquiries have candidate dates on it (ideal or
- * alternative), with one small count per status in that status's colour.
+ * Each enquiry's dates are drawn as a band across the day squares, filled in
+ * its status's colour and joined from one day to the next, so a run of days
+ * reads as one stay. The first day has a thick edge and rounded corner on the
+ * left, the last day the same on the right, so you can see where each
+ * enquiry starts and ends. Ideal dates are solid; alternative dates are
+ * striped. Overlapping enquiries share the square in lanes, one above the
+ * other, each keeping its lane for the whole week.
  * Choosing a day narrows the enquiry list to those enquiries; choosing it
  * again shows every date. The calendar follows the list's status tab and its
  * "Hide test enquiries" setting, so the two always describe the same set.
@@ -100,6 +105,187 @@ export function leadingBlanks( month ) {
 }
 
 /**
+ * The bands to draw: each candidate range clipped to the month, put in a
+ * lane so that ranges sharing a day sit one above the other.
+ *
+ * A range keeps one lane for every day it covers (the lowest lane free on
+ * its first day), so its band runs in a straight line. Each week row then
+ * draws only the lanes it uses, the same in every square of that week, so
+ * the bands line up across the row and a lone enquiry fills the square.
+ *
+ * @param {Array}  items  Calendar items (`id`, names, `status`, `ranges`).
+ * @param {string} month  `YYYY-MM`.
+ * @param {number} days   Days in the month.
+ * @param {string} status `all`, or the one status the list shows.
+ * @return {{cells:Object, weekLanes:Array}} `cells` maps a day number to its
+ *         lanes (`null` where a lane is empty that day); each band is
+ *         `{ id, name, status, rank, isStart, isEnd }`, `isStart`/`isEnd`
+ *         true only on the range's real first/last day (not where the month
+ *         cuts it off). `weekLanes[w]` is the lane count of week row `w`.
+ */
+export function monthLanes( items, month, days, status = 'all' ) {
+	const cells = {};
+	const weekLanes = [];
+
+	if ( ! days ) {
+		return { cells, weekLanes };
+	}
+
+	const first = dayDate( month, 1 );
+	const last = dayDate( month, days );
+	const ranges = [];
+
+	( Array.isArray( items ) ? items : [] ).forEach( ( item ) => {
+		if ( 'all' !== status && item.status !== status ) {
+			return;
+		}
+
+		( item.ranges || [] ).forEach( ( r ) => {
+			const start = r.start;
+			const end = r.end || r.start;
+
+			if ( ! start || end < first || start > last ) {
+				return;
+			}
+
+			ranges.push( {
+				item,
+				rank: Number( r.rank ) || 0,
+				from: start < first ? 1 : Number( start.slice( 8, 10 ) ),
+				to: end > last ? days : Number( end.slice( 8, 10 ) ),
+				starts: start >= first,
+				ends: end <= last,
+			} );
+		} );
+	} );
+
+	ranges.sort(
+		( a, b ) =>
+			a.from - b.from ||
+			b.to - a.to ||
+			Number( a.item.id ) - Number( b.item.id ) ||
+			a.rank - b.rank
+	);
+
+	const laneEnds = [];
+
+	ranges.forEach( ( r ) => {
+		let lane = laneEnds.findIndex( ( end ) => end < r.from );
+
+		if ( lane < 0 ) {
+			lane = laneEnds.length;
+		}
+
+		laneEnds[ lane ] = r.to;
+
+		for ( let day = r.from; day <= r.to; day++ ) {
+			if ( ! cells[ day ] ) {
+				cells[ day ] = [];
+			}
+
+			cells[ day ][ lane ] = {
+				id: r.item.id,
+				name: enquirerName( r.item ),
+				status: r.item.status,
+				rank: r.rank,
+				isStart: r.starts && day === r.from,
+				isEnd: r.ends && day === r.to,
+			};
+		}
+	} );
+
+	const blanks = leadingBlanks( month );
+	const weekOf = ( day ) => Math.floor( ( blanks + day - 1 ) / 7 );
+	const used = [];
+
+	// Which lanes each week row actually uses.
+	Object.keys( cells ).forEach( ( key ) => {
+		const week = weekOf( Number( key ) );
+		used[ week ] = used[ week ] || new Set();
+		cells[ key ].forEach( ( band, lane ) => band && used[ week ].add( lane ) );
+	} );
+
+	// Close up each week's unused lanes, keeping their order, so a band
+	// never sits under an empty strip that only another week needed.
+	Object.keys( cells ).forEach( ( key ) => {
+		const week = weekOf( Number( key ) );
+		const order = [ ...used[ week ] ].sort( ( a, b ) => a - b );
+		const compact = order.map( ( lane ) => cells[ key ][ lane ] || null );
+
+		while ( compact.length && ! compact[ compact.length - 1 ] ) {
+			compact.pop();
+		}
+
+		cells[ key ] = compact;
+		weekLanes[ week ] = order.length;
+	} );
+
+	for ( let w = 0; w <= weekOf( days ); w++ ) {
+		weekLanes[ w ] = weekLanes[ w ] || 0;
+	}
+
+	return { cells, weekLanes };
+}
+
+/**
+ * An enquirer's name for the calendar's spoken summary.
+ *
+ * @param {Object} item Calendar item.
+ * @return {string} Name, or "Enquiry #id".
+ */
+function enquirerName( item ) {
+	const name = [ item.first_name, item.last_name ]
+		.map( ( part ) => ( part ? String( part ).trim() : '' ) )
+		.filter( Boolean )
+		.join( ' ' );
+
+	return (
+		name ||
+		sprintf(
+			/* translators: %d: enquiry number */
+			__( 'Enquiry #%d', 'marthrown-enquiry-hub' ),
+			Number( item.id ) || 0
+		)
+	);
+}
+
+/**
+ * Who starts and who ends on a day, for that day's spoken summary.
+ *
+ * @param {Array} lanes The day's lanes from `monthLanes()`.
+ * @return {string} e.g. "Starts: Ann Lee. Ends: Bob Roy." or ''.
+ */
+export function startEndSummary( lanes ) {
+	const unique = ( list ) => [ ...new Set( list ) ];
+	const bands = ( lanes || [] ).filter( Boolean );
+	const starts = unique( bands.filter( ( b ) => b.isStart ).map( ( b ) => b.name ) );
+	const ends = unique( bands.filter( ( b ) => b.isEnd ).map( ( b ) => b.name ) );
+	const parts = [];
+
+	if ( starts.length ) {
+		parts.push(
+			sprintf(
+				/* translators: %s: names */
+				__( 'Starts: %s.', 'marthrown-enquiry-hub' ),
+				starts.join( ', ' )
+			)
+		);
+	}
+
+	if ( ends.length ) {
+		parts.push(
+			sprintf(
+				/* translators: %s: names */
+				__( 'Ends: %s.', 'marthrown-enquiry-hub' ),
+				ends.join( ', ' )
+			)
+		);
+	}
+
+	return parts.join( ' ' );
+}
+
+/**
  * @param {Object}   props
  * @param {string}   props.month         `YYYY-MM`.
  * @param {Function} props.onMonthChange Called with a new `YYYY-MM`.
@@ -133,6 +319,10 @@ export default function EnquiryMonthCalendar( {
 	const days = data ? Number( data.days ) || 0 : 0;
 	const byDay = useMemo(
 		() => enquiriesByDay( data && data.items, drawn, days, status ),
+		[ data, drawn, days, status ]
+	);
+	const lanes = useMemo(
+		() => monthLanes( data && data.items, drawn, days, status ),
 		[ data, drawn, days, status ]
 	);
 	const blanks = leadingBlanks( drawn );
@@ -170,23 +360,32 @@ export default function EnquiryMonthCalendar( {
 						const day = i + 1;
 						const date = dayDate( drawn, day );
 						const info = byDay[ day ];
+						const dayLanes = lanes.cells[ day ] || [];
+						const laneCount = lanes.weekLanes[ Math.floor( ( blanks + day - 1 ) / 7 ) ] || 0;
+						const edges = startEndSummary( dayLanes );
 						const isSelected = selected === date;
 						const parts = info
 							? STATUSES.filter( ( s ) => info.byStatus[ s.value ] ).map(
 									( s ) => `${ info.byStatus[ s.value ] } ${ s.label }`
 							  )
 							: [];
+						const action = isSelected
+							? __( 'Shown below. Choose again to show every date.', 'marthrown-enquiry-hub' )
+							: __( 'Choose to show these enquiries.', 'marthrown-enquiry-hub' );
 						const label = info
-							? sprintf(
-									/* translators: 1: date, 2: number of enquiries, 3: by status, 4: what choosing does */
-									_n( '%1$s: %2$d enquiry (%3$s). %4$s', '%1$s: %2$d enquiries (%3$s). %4$s', info.total, 'marthrown-enquiry-hub' ),
-									date,
-									info.total,
-									parts.join( ', ' ),
-									isSelected
-										? __( 'Shown below. Choose again to show every date.', 'marthrown-enquiry-hub' )
-										: __( 'Choose to show these enquiries.', 'marthrown-enquiry-hub' )
-							  )
+							? [
+									sprintf(
+										/* translators: 1: date, 2: number of enquiries, 3: by status */
+										_n( '%1$s: %2$d enquiry (%3$s).', '%1$s: %2$d enquiries (%3$s).', info.total, 'marthrown-enquiry-hub' ),
+										date,
+										info.total,
+										parts.join( ', ' )
+									),
+									edges,
+									action,
+							  ]
+									.filter( Boolean )
+									.join( ' ' )
 							: sprintf(
 									/* translators: %s: date */
 									__( '%s: no enquiries.', 'marthrown-enquiry-hub' ),
@@ -201,16 +400,38 @@ export default function EnquiryMonthCalendar( {
 								aria-label={ label }
 								aria-pressed={ isSelected }
 								title={ label }
+								style={ laneCount ? { '--meh-lanes': laneCount } : undefined }
 								onClick={ () => onSelect && onSelect( isSelected ? '' : date ) }
 							>
 								<span className="meh-month__num">{ day }</span>
-								{ info && (
-									<span className="meh-month__counts" aria-hidden="true">
-										{ STATUSES.filter( ( s ) => info.byStatus[ s.value ] ).map( ( s ) => (
-											<span key={ s.value } className={ `meh-month__count meh-enq-bar--${ s.value }` }>
-												{ info.byStatus[ s.value ] }
-											</span>
-										) ) }
+								{ /* One band per lane, the same number in every square of
+								     the week so they line up. Decoration only: the
+								     button's label says it all in words. */ }
+								{ laneCount > 0 && (
+									<span className="meh-month__bands" aria-hidden="true">
+										{ Array.from( { length: laneCount } ).map( ( _, lane ) => {
+											const band = dayLanes[ lane ];
+
+											if ( ! band ) {
+												return <span key={ lane } className="meh-month__band is-empty" />;
+											}
+
+											return (
+												<span
+													key={ lane }
+													className={ [
+														'meh-month__band',
+														`meh-month__band--${ band.status }`,
+														band.rank > 0 ? 'is-alternative' : '',
+														band.isStart ? 'is-start' : '',
+														band.isEnd ? 'is-end' : '',
+													]
+														.filter( Boolean )
+														.join( ' ' ) }
+													data-enquiry={ band.id }
+												/>
+											);
+										} ) }
 									</span>
 								) }
 							</button>
@@ -233,6 +454,20 @@ export default function EnquiryMonthCalendar( {
 						{ LABEL[ s.value ] }
 					</li>
 				) ) }
+			</ul>
+			<ul className="meh-month__legend meh-month__legend--shapes">
+				<li>
+					<span className="meh-month__swatch meh-month__swatch--solid" aria-hidden="true" />
+					{ __( 'Ideal dates', 'marthrown-enquiry-hub' ) }
+				</li>
+				<li>
+					<span className="meh-month__swatch meh-month__swatch--striped" aria-hidden="true" />
+					{ __( 'Alternative dates', 'marthrown-enquiry-hub' ) }
+				</li>
+				<li>
+					<span className="meh-month__swatch meh-month__swatch--edges" aria-hidden="true" />
+					{ __( 'Thick edge: first and last day', 'marthrown-enquiry-hub' ) }
+				</li>
 			</ul>
 
 			{ selected && (
