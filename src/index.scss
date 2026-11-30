@@ -403,6 +403,25 @@
 	box-shadow: inset 4px 0 0 #8a2a0a;
 }
 
+/* A row that opens its enquiry when clicked anywhere on it. On hover (and
+   while a control inside it has keyboard focus) the whole row takes a pale
+   green tint: the table's dark text is 15:1 on it, the green name link 5.1:1
+   and the grey contact text 5.1:1, so everything still clears WCAG AA. The
+   name is underlined more heavily as well, so the change is not colour alone.
+   A new enquiry keeps its rust bar on the left while highlighted. */
+.meh-app .meh-table tbody tr.is-clickable {
+	cursor: pointer;
+}
+
+.meh-app .meh-table tbody tr.is-clickable:hover > td,
+.meh-app .meh-table tbody tr.is-clickable:focus-within > td {
+	background: #e6f4f1;
+}
+
+.meh-app .meh-table tbody tr.is-clickable:hover .meh-row-open {
+	text-decoration-thickness: 2px;
+}
+
 /* --- Bookings Manager (WPBS-style) --- */
 
 /* The section bar, shared by the Bookings Manager and the Calendar view. It used
@@ -1777,6 +1796,17 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 			background: transparent;
 			box-shadow: none;
 		}
+
+		/* The hover tint on a card, over the striping and the new tint. */
+		tbody tr.is-clickable:hover,
+		tbody tr.is-clickable:focus-within {
+			background: #e6f4f1 !important;
+		}
+
+		tbody tr.is-clickable:hover > td,
+		tbody tr.is-clickable:focus-within > td {
+			background: transparent;
+		}
 	}
 
 	/* --- Enquiry detail --- */
@@ -2147,6 +2177,12 @@ $meh-enq-status: (
 	gap: 3px;
 }
 
+/* No gap between the days of a week, so a stay's band runs unbroken from
+   one square to the next. The weeks keep a small gap between them. */
+.meh-month__days {
+	column-gap: 0;
+}
+
 .meh-month__dow {
 	padding: 2px 0 4px;
 	font-size: 11px;
@@ -2156,38 +2192,46 @@ $meh-enq-status: (
 	text-transform: uppercase;
 }
 
-/* A day: its number at the top, the per-status counts underneath. */
+/* A day square: its number at the top left, over the coloured bands of the
+   enquiries on that day. Taller when the week has many lanes. */
 .meh-month__day {
-	display: flex;
-	flex-direction: column;
-	align-items: stretch;
-	justify-content: space-between;
-	min-height: 40px;
-	padding: 2px;
+	position: relative;
+	display: block;
+	min-height: max(40px, calc(var(--meh-lanes, 0) * 10px + 4px));
+	margin: 0;
+	padding: 0;
 	border: 1px solid #f0f0f1;
-	border-radius: 4px;
+	border-radius: 0;
 	background: #fff;
 	color: #1d2327;
 	font: inherit;
+	text-align: left;
 	cursor: pointer;
 
-	&:hover {
-		border-color: #097464;
+	/* The hover and chosen rings sit over the bands. */
+	&::after {
+		content: "";
+		position: absolute;
+		inset: -1px;
+		z-index: 2;
+		border: 0 solid #097464;
+		pointer-events: none;
+	}
+
+	&:hover::after {
+		border-width: 2px;
 	}
 
 	&:focus-visible {
+		z-index: 3;
 		outline: 2px solid #1d2327;
 		outline-offset: 1px;
 	}
 
-	&.has-enquiries {
-		border-color: #c3c4c7;
-	}
-
-	/* Chosen: green edge and tint, 14:1 text. */
-	&.is-selected {
-		border: 2px solid #097464;
-		background: #e6f4f1;
+	/* Chosen: a thick green ring (5.7:1 on white, at least 4.4:1 on every
+	   status tint). */
+	&.is-selected::after {
+		border-width: 3px;
 	}
 
 	&.is-today .meh-month__num {
@@ -2197,26 +2241,70 @@ $meh-enq-status: (
 }
 
 .meh-month__num {
+	position: relative;
+	z-index: 1;
+	display: block;
+	padding: 2px 4px 0 8px;
 	font-size: 12px;
 	line-height: 1.2;
-	text-align: left;
+	color: #1d2327;
 }
 
-.meh-month__counts {
+/* The lanes fill the whole square, edge to edge (over its border too), so
+   neighbouring days' bands meet. */
+.meh-month__bands {
+	position: absolute;
+	inset: -1px;
+	z-index: 0;
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
 	gap: 1px;
 }
 
-.meh-month__count {
-	min-width: 12px;
-	padding: 0 2px;
-	border: 1px solid;
-	border-radius: 3px;
-	font-size: 10px;
-	font-weight: 700;
-	line-height: 1.3;
-	text-align: center;
+.meh-month__band {
+	flex: 1 1 0;
+	min-height: 6px;
+	border: 0 solid;
+
+	&.is-empty {
+		background: transparent;
+	}
+
+	/* The first day: thick dark edge and a rounded corner on the left. */
+	&.is-start {
+		margin-left: 3px;
+		border-left-width: 4px;
+		border-top-left-radius: 6px;
+		border-bottom-left-radius: 6px;
+	}
+
+	/* The last day: the same on the right. */
+	&.is-end {
+		margin-right: 3px;
+		border-right-width: 4px;
+		border-top-right-radius: 6px;
+		border-bottom-right-radius: 6px;
+	}
+}
+
+/* Each status's tint, with its dark colour for the start and end edges.
+   The day number (#1d2327) is at least 12:1 on every tint and on the
+   stripes. Alternative dates are the same tint striped with white. */
+@each $status, $pair in $meh-enq-status {
+	.meh-month__band--#{$status} {
+		background: list.nth( $pair, 1 );
+		border-color: list.nth( $pair, 2 );
+	}
+
+	.meh-month__band--#{$status}.is-alternative {
+		background: repeating-linear-gradient(
+			135deg,
+			list.nth( $pair, 1 ) 0,
+			list.nth( $pair, 1 ) 4px,
+			#fff 4px,
+			#fff 7px
+		);
+	}
 }
 
 .meh-month__legend {
@@ -2241,6 +2329,29 @@ $meh-enq-status: (
 	height: 12px;
 	border: 1px solid;
 	border-radius: 3px;
+}
+
+.meh-month__legend--shapes {
+	padding-top: 0;
+	color: #3c434a;
+}
+
+.meh-month__swatch--solid {
+	background: #e6e6e8;
+	border-color: #3c434a;
+}
+
+.meh-month__swatch--striped {
+	background: repeating-linear-gradient(135deg, #e6e6e8 0, #e6e6e8 3px, #fff 3px, #fff 5px);
+	border-color: #3c434a;
+}
+
+.meh-month__swatch--edges {
+	width: 16px;
+	background: #e6e6e8;
+	border: 0 solid #3c434a;
+	border-left-width: 4px;
+	border-right-width: 4px;
 }
 
 .meh-month__chosen {
@@ -2294,7 +2405,7 @@ $meh-enq-status: (
 
 @media screen and (max-width: 782px) {
 	.meh-month__day {
-		min-height: 48px;
+		min-height: max(48px, calc(var(--meh-lanes, 0) * 12px + 4px));
 	}
 
 	.meh-month__num {

@@ -697,6 +697,14 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 29.6 Enquiries page in the WPBS edit-calendar layout: sticky sidebar with `EnquiryMonthCalendar`, key, search and filters; chosen day filters the list; the row-per-enquiry page renamed "Enquiry timeline"; Jest tests
     - _Requirements: 24.5_
 
+- [x] 30. Clickable enquiry rows and joined date bands in the sidebar calendar (added 30 Nov 2026)
+  - [x] 30.1 `HubTable` `onRowClick` / `is-clickable` / `rowClick()`; `EnquiryManager` opens the enquiry; hover and focus-within highlight (desktop and cards)
+    - _Requirements: 24.6_
+  - [x] 30.2 `monthLanes()` and `startEndSummary()`; day squares filled with joined status bands, start and end edges, striped alternatives, the shapes key
+    - _Requirements: 24.5_
+  - [x] 30.3 Jest tests: row click (and not on a row's own controls), lane layout examples and a seeded randomised check of the lane rules, the day labels
+    - _Requirements: 24.5, 24.6_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP

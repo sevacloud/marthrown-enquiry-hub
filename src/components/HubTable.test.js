@@ -6,7 +6,7 @@
  * table, each cell's `data-label` and `meh-cell--<key>` class, the row class
  * that highlights new rows, and the message rows.
  */
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import HubTable from './HubTable';
 
 const COLUMNS = [
@@ -53,5 +53,47 @@ describe( 'HubTable card markup', () => {
 
 		expect( row.className ).toBe( 'meh-row--message' );
 		expect( row.textContent ).toBe( 'No enquiries found.' );
+	} );
+
+	it( 'opens a row when clicked anywhere but on its own controls', () => {
+		const onRowClick = jest.fn();
+		const onButton = jest.fn();
+		const { container, getByText } = render(
+			<HubTable
+				columns={ COLUMNS }
+				rows={ [ { id: 7, name: 'Ada', event_type: 'Wedding' } ] }
+				rowKey={ ( row ) => row.id }
+				renderCell={ ( row, column ) =>
+					'actions' === column.key ? (
+						<button type="button" onClick={ onButton }>
+							Act
+						</button>
+					) : (
+						row[ column.key ]
+					)
+				}
+				rowClassName={ () => 'is-new' }
+				onRowClick={ onRowClick }
+			/>
+		);
+
+		const row = container.querySelector( 'tbody tr' );
+		expect( row.className ).toBe( 'is-new is-clickable' );
+
+		fireEvent.click( getByText( 'Wedding' ) );
+		expect( onRowClick ).toHaveBeenCalledWith( { id: 7, name: 'Ada', event_type: 'Wedding' } );
+
+		// A button in the row does its own job, and does not open the row too.
+		fireEvent.click( getByText( 'Act' ) );
+		expect( onButton ).toHaveBeenCalledTimes( 1 );
+		expect( onRowClick ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'leaves rows unclickable when no handler is given', () => {
+		const { container } = render(
+			<HubTable columns={ COLUMNS } rows={ [ { id: 1, name: 'Ada' } ] } rowKey={ ( r ) => r.id } renderCell={ () => 'x' } />
+		);
+
+		expect( container.querySelector( 'tbody tr' ).getAttribute( 'class' ) ).toBeNull();
 	} );
 } );

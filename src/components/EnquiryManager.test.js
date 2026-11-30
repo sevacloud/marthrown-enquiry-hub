@@ -478,6 +478,24 @@ const DETAIL = {
 	status_changed_at: '2026-01-02 09:00:00',
 };
 
+describe( 'EnquiryManager clickable rows', () => {
+	it( 'opens an enquiry when anywhere on its row is clicked', async () => {
+		await renderList( {
+			'GET enquiries/1': () => DETAIL,
+			'GET calendars': () => ( { available: true, calendars: [] } ),
+		} );
+
+		const cell = screen.getByText( 'ada@example.com' );
+		expect( cell.closest( 'tr' ).classList.contains( 'is-clickable' ) ).toBe( true );
+
+		await act( async () => {
+			fireEvent.click( cell );
+		} );
+
+		expect( screen.getByRole( 'button', { name: 'Back to list' } ) ).toBeTruthy();
+	} );
+} );
+
 /**
  * Render the list and open the first row's panel.
  *

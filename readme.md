@@ -188,11 +188,13 @@ clearly distinct from real bookings.
 
 Enquiries have calendars of their own, separate from bookings and not stored in
 WP Booking System. The **Enquiries** page is laid out like WPBS's edit-calendar
-screen: a month calendar on the left (weeks from Monday, each day showing how
-many enquiries have dates on it, per status), with the search and filter
-controls under it, and the enquiry list on the right. The calendar stays in
-view while the list scrolls; choosing a day shows only the enquiries with dates
-on that day. The **Enquiry timeline** page draws every enquiry's candidate dates
+screen: a month calendar on the left (weeks from Monday), with the search and
+filter controls under it, and the enquiry list on the right. Each enquiry's
+dates fill the day squares in its status colour, joined from day to day, with a
+thick edge on the first and last day; alternative dates are striped. The
+calendar stays in view while the list scrolls; choosing a day shows only the
+enquiries with dates on that day. Click anywhere on a row in the list to open
+that enquiry. The **Enquiry timeline** page draws every enquiry's candidate dates
 for a month from the Enquiry Store (`GET /enquiries/calendar?month=YYYY-MM`),
 one row per enquiry. The ideal dates are a solid bar, alternatives an outlined
 bar labelled "Alt 1", "Alt 2" (they can be hidden), and each bar is coloured by

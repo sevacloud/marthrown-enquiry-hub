@@ -34,6 +34,13 @@ import { Spinner, Notice } from '@wordpress/components';
  * @param {Function} props.rowClassName Optional `( row ) => string`, for a
  *                                    row that needs to stand out (a new
  *                                    enquiry, an unacknowledged booking).
+ * @param {Function} props.onRowClick Optional `( row ) => void`. When given,
+ *                                    a click anywhere on a row (other than
+ *                                    on a link, button or form control in
+ *                                    it) calls it, and the row is marked
+ *                                    `is-clickable` for its hover highlight.
+ *                                    Keyboard users still reach the same
+ *                                    action through the row's own button.
  * @param {boolean}  props.loading    True while the first page is in flight.
  * @param {*}        props.error      Truthy to show the load-error notice.
  * @param {string}   props.errorText  Notice text for `error`.
@@ -51,6 +58,7 @@ export default function HubTable( {
 	rowKey,
 	renderCell,
 	rowClassName,
+	onRowClick,
 	loading = false,
 	error = null,
 	errorText = '',
@@ -136,8 +144,17 @@ export default function HubTable( {
 						<tr
 							key={ rowKey( row ) }
 							className={
-								( rowClassName && rowClassName( row ) ) ||
-								undefined
+								[
+									rowClassName && rowClassName( row ),
+									onRowClick && 'is-clickable',
+								]
+									.filter( Boolean )
+									.join( ' ' ) || undefined
+							}
+							onClick={
+								onRowClick
+									? ( event ) => rowClick( event, row, onRowClick )
+									: undefined
 							}
 						>
 							{ columns.map( ( column ) => (
@@ -155,4 +172,36 @@ export default function HubTable( {
 			</table>
 		</>
 	);
+}
+
+/**
+ * A click on a row, unless it landed on something that already does its own
+ * thing (a link, a button, a form control) or ended a text selection — so
+ * copying an email address out of the row does not open the enquiry.
+ *
+ * @param {Event}    event      The click.
+ * @param {Object}   row        The row's data.
+ * @param {Function} onRowClick Called with `row`.
+ */
+export function rowClick( event, row, onRowClick ) {
+	const target = event.target;
+
+	if (
+		target &&
+		target.closest &&
+		target.closest( 'a, button, input, select, textarea, label' )
+	) {
+		return;
+	}
+
+	const selection =
+		typeof window !== 'undefined' && window.getSelection
+			? String( window.getSelection() )
+			: '';
+
+	if ( '' !== selection ) {
+		return;
+	}
+
+	onRowClick( row );
 }

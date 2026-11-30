@@ -397,6 +397,7 @@ export default function EnquiryManager( {
 						renderEnquiryCell( row, column, openEnquiry )
 					}
 					rowClassName={ enquiryRowClass }
+					onRowClick={ ( row ) => openEnquiry( row.id ) }
 					loading={ loading && ! data }
 					error={ error }
 					errorText={ __(
