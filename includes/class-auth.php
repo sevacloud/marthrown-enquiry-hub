@@ -77,26 +77,40 @@ class Auth {
 	}
 
 	/**
-	 * Build the login URL, honouring the site's custom login slug.
+	 * Build the login URL, honouring whatever hides the site's login screen.
 	 *
-	 * Uses MEH_LOGIN_SLUG (e.g. `admin-console`) when set, otherwise falls back
-	 * to wp_login_url() (which WPS Hide Login and similar plugins filter). The
-	 * result is filterable via `meh_login_url`.
+	 * In order:
+	 *
+	 * 1. WordPress's own `wp_login_url()`, when something has already moved it
+	 *    away from `wp-login.php`. Login-hiding security plugins filter
+	 *    `login_url` to produce their masked address in exactly the form they
+	 *    accept. A hand-built `/admin-console/?redirect_to=…` that does not
+	 *    match that form is what such a plugin answers with a "forbidden for
+	 *    security reasons" page instead of the login form, so their address
+	 *    wins whenever they offer one.
+	 * 2. `/{MEH_LOGIN_SLUG}/` (default `admin-console`), for a site that hides
+	 *    the login screen without filtering `login_url`.
+	 * 3. Plain `wp_login_url()`.
+	 *
+	 * The result is filterable via `meh_login_url`.
 	 *
 	 * @param string $redirect_to URL to return to after login.
 	 * @return string
 	 */
 	public static function login_url( $redirect_to = '' ) {
+		$core = wp_login_url( $redirect_to );
 		$slug = defined( 'MEH_LOGIN_SLUG' ) ? trim( (string) MEH_LOGIN_SLUG, '/' ) : '';
 
-		if ( $slug ) {
+		if ( false === strpos( (string) $core, 'wp-login.php' ) ) {
+			$url = $core;
+		} elseif ( $slug ) {
 			$url = home_url( '/' . $slug . '/' );
 			if ( $redirect_to ) {
 				// Match core's wp_login_url() encoding.
 				$url = add_query_arg( 'redirect_to', rawurlencode( $redirect_to ), $url );
 			}
 		} else {
-			$url = wp_login_url( $redirect_to );
+			$url = $core;
 		}
 
 		/**
@@ -106,5 +120,25 @@ class Auth {
 		 * @param string $redirect_to Post-login return URL.
 		 */
 		return apply_filters( 'meh_login_url', $url, $redirect_to );
+	}
+
+	/**
+	 * Whether a given user may use the hub (the same rule as
+	 * current_user_can_access(), for a user who is not the current one yet,
+	 * as in the `login_redirect` filter).
+	 *
+	 * @param \WP_User|mixed $user User.
+	 * @return bool
+	 */
+	public static function user_can_access( $user ) {
+		if ( ! $user instanceof \WP_User || ! $user->exists() ) {
+			return false;
+		}
+
+		if ( user_can( $user, 'manage_options' ) ) {
+			return true;
+		}
+
+		return (bool) array_intersect( self::allowed_roles(), (array) $user->roles );
 	}
 }
