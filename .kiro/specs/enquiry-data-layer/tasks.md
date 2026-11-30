@@ -686,6 +686,8 @@ The design defines 53 correctness properties. Each one gets its own property-bas
     - **Property 53: The enquiry calendar shows exactly the enquiry dates in the month asked for**
     - **Validates: Requirements 24.1, 24.2**
   - [x] 29.5 Jest tests for the calendar and the separated pages; route registration test updated
+  - [x] 29.6 Enquiries page in the WPBS edit-calendar layout: sticky sidebar with `EnquiryMonthCalendar`, key, search and filters; chosen day filters the list; the row-per-enquiry page renamed "Enquiry timeline"; Jest tests
+    - _Requirements: 24.5_
 
 ## Notes
 

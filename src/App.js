@@ -62,8 +62,10 @@ import { initialRoute, readLocation, urlFor, currentUrl } from './routing';
 const NAV = [
 	{ key: 'overview', label: __( 'Enquiries', 'marthrown-enquiry-hub' ) },
 	{
+		// One row per enquiry across the month. The Enquiries page has the
+		// month calendar itself, in its sidebar.
 		key: 'enquiry-calendar',
-		label: __( 'Enquiry calendar', 'marthrown-enquiry-hub' ),
+		label: __( 'Enquiry timeline', 'marthrown-enquiry-hub' ),
 	},
 	{ key: 'bookings', label: __( 'Bookings', 'marthrown-enquiry-hub' ) },
 	{

@@ -11,7 +11,7 @@ import { MONTH_NAMES, shiftMonth, yearOptions } from './CalendarView';
  * @param {Object}   props
  * @param {string}   props.month     `YYYY-MM`.
  * @param {Function} props.onChange  Called with the new `YYYY-MM`.
- * @param {Function} props.onRefresh Re-reads the month.
+ * @param {Function} props.onRefresh Re-reads the month; no Refresh button when omitted.
  * @return {JSX.Element} The controls.
  */
 export default function MonthNav( { month, onChange, onRefresh } ) {
@@ -65,13 +65,15 @@ export default function MonthNav( { month, onChange, onRefresh } ) {
 			>
 				›
 			</Button>
-			<Button
-				variant="secondary"
-				className="meh-calendar-refresh"
-				onClick={ onRefresh }
-			>
-				{ __( 'Refresh', 'marthrown-enquiry-hub' ) }
-			</Button>
+			{ onRefresh && (
+				<Button
+					variant="secondary"
+					className="meh-calendar-refresh"
+					onClick={ onRefresh }
+				>
+					{ __( 'Refresh', 'marthrown-enquiry-hub' ) }
+				</Button>
+			) }
 		</div>
 	);
 }

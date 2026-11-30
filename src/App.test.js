@@ -653,7 +653,7 @@ describe( 'App keeps enquiries and bookings apart (Requirement 24)', () => {
 		const nav = [ ...document.querySelectorAll( '.meh-sidenav > ul > li > button' ) ].map(
 			( b ) => b.textContent
 		);
-		expect( nav ).toEqual( [ 'Enquiries', 'Enquiry calendar', 'Bookings', 'Booking calendar' ] );
+		expect( nav ).toEqual( [ 'Enquiries', 'Enquiry timeline', 'Bookings', 'Booking calendar' ] );
 
 		// Enquiries: no bookings list on the page.
 		expect( document.querySelector( '.wpbs-bm' ) ).toBeNull();
@@ -663,8 +663,8 @@ describe( 'App keeps enquiries and bookings apart (Requirement 24)', () => {
 		expect( screen.queryByText( 'Ada Lovelace' ) ).toBeNull();
 		expect( window.location.pathname ).toBe( '/bookings/bookings/' );
 
-		await navigate( 'Enquiry calendar' );
-		expect( screen.getByRole( 'heading', { name: 'Enquiry calendar' } ) ).toBeTruthy();
+		await navigate( 'Enquiry timeline' );
+		expect( screen.getByRole( 'heading', { name: 'Enquiry timeline' } ) ).toBeTruthy();
 		expect( document.querySelector( '.wpbs-bm' ) ).toBeNull();
 		expect( window.location.pathname ).toBe( '/bookings/enquiry-calendar/' );
 	} );
@@ -694,7 +694,7 @@ describe( 'App keeps enquiries and bookings apart (Requirement 24)', () => {
 		render( <App /> );
 		await waitFor( () => expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy() );
 
-		await navigate( 'Enquiry calendar' );
+		await navigate( 'Enquiry timeline' );
 		await waitFor( () => expect( document.querySelector( '.meh-enq-bar' ) ).not.toBeNull() );
 
 		await act( async () => {

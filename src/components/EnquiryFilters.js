@@ -43,7 +43,7 @@ export default function EnquiryFilters( { filters, onChange, eventTypes = [] } )
 			     since removed from Settings can still be found
 			     (Requirement 12.19). */ }
 			<label className="meh-date-label">
-				{ __( 'Event type', 'marthrown-enquiry-hub' ) }
+				{ __( 'Filter by event type', 'marthrown-enquiry-hub' ) }
 				<select
 					value={ filters.event_type || '' }
 					onChange={ ( e ) => update( 'event_type' )( e.target.value ) }

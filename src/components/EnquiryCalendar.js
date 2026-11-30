@@ -156,7 +156,7 @@ export default function EnquiryCalendar( { onOpen } ) {
 		<section className="meh-calendar meh-enquiry-calendar">
 			<div className="wpbs-plugin-sticky-header">
 				<h1 className="wpbs-page-heading">
-					{ __( 'Enquiry calendar', 'marthrown-enquiry-hub' ) }
+					{ __( 'Enquiry timeline', 'marthrown-enquiry-hub' ) }
 				</h1>
 				<MonthNav
 					month={ month }
