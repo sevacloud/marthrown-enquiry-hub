@@ -164,7 +164,7 @@ describe( 'App navigation', () => {
 		window.confirm = jest.fn( () => true );
 
 		await openEnquiry();
-		await navigate( 'Overview' );
+		await navigate( 'Enquiries' );
 
 		// Overview was already the selected view, so nothing about the view
 		// changed — and the click still has to be honoured.
@@ -177,7 +177,7 @@ describe( 'App navigation', () => {
 
 	it( 'returns to the list a second time, so a repeat click is a repeat request', async () => {
 		await openEnquiry();
-		await navigate( 'Overview' );
+		await navigate( 'Enquiries' );
 
 		await act( async () => {
 			fireEvent.click(
@@ -189,7 +189,7 @@ describe( 'App navigation', () => {
 			screen.getByRole( 'button', { name: 'Back to list' } )
 		).toBeTruthy();
 
-		await navigate( 'Overview' );
+		await navigate( 'Enquiries' );
 
 		// A boolean flag would have stayed set and left this click with nothing to
 		// say; the signal is a rising number for exactly this case.
@@ -234,11 +234,11 @@ describe( 'App routing', () => {
 
 		expect( url() ).toBe( '/bookings/' );
 
-		await navigate( 'Calendar View' );
+		await navigate( 'Booking calendar' );
 
 		expect( url() ).toBe( '/bookings/calendar/' );
 
-		await navigate( 'Overview' );
+		await navigate( 'Enquiries' );
 
 		expect( url() ).toBe( '/bookings/' );
 	} );
@@ -306,7 +306,7 @@ describe( 'App routing', () => {
 			expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy()
 		);
 
-		await navigate( 'Calendar View' );
+		await navigate( 'Booking calendar' );
 		await step( '/bookings/' );
 
 		expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy();
@@ -354,7 +354,7 @@ describe( 'App routing', () => {
 			expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy()
 		);
 
-		await navigate( 'Calendar View' );
+		await navigate( 'Booking calendar' );
 
 		expect( url() ).toBe(
 			'/wp-admin/admin.php?page=marthrown-enquiry-hub&view=calendar'
@@ -390,7 +390,7 @@ describe( 'App nav drawer', () => {
 		expect( isOpen() ).toBe( true );
 		expect( screen.getByRole( 'button', { name: 'Menu' } ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
 
-		await navigate( 'Calendar View' );
+		await navigate( 'Booking calendar' );
 
 		// The drawer covers the view it just navigated to, so choosing is also
 		// dismissing.
@@ -412,7 +412,7 @@ describe( 'App nav drawer', () => {
 			fireEvent.click( screen.getByRole( 'button', { name: 'Menu' } ) );
 		} );
 
-		await navigate( 'Calendar View' );
+		await navigate( 'Booking calendar' );
 
 		// Nothing moved, so the nav is still on screen to choose again from.
 		expect( isOpen() ).toBe( true );
@@ -501,7 +501,7 @@ describe( 'App unsaved-note guard', () => {
 			} );
 		} );
 
-		await navigate( 'Overview' );
+		await navigate( 'Enquiries' );
 
 		expect( window.confirm ).toHaveBeenCalledTimes( 1 );
 
@@ -526,7 +526,7 @@ describe( 'App unsaved-note guard', () => {
 			} );
 		} );
 
-		await navigate( 'Calendar View' );
+		await navigate( 'Booking calendar' );
 
 		expect( window.confirm ).toHaveBeenCalledTimes( 1 );
 		expect(
@@ -545,7 +545,7 @@ describe( 'App unsaved-note guard', () => {
 			} );
 		} );
 
-		await navigate( 'Calendar View' );
+		await navigate( 'Booking calendar' );
 
 		expect( window.confirm ).toHaveBeenCalledTimes( 1 );
 		expect( screen.queryByLabelText( 'Add a note' ) ).toBeNull();
@@ -553,7 +553,7 @@ describe( 'App unsaved-note guard', () => {
 		// Switching to the Calendar unmounted the panel, so it never got to report
 		// the note gone. The nav clears the flag itself for that reason, and the
 		// next click must not ask about a note that no longer exists.
-		await navigate( 'Overview' );
+		await navigate( 'Enquiries' );
 
 		expect( window.confirm ).toHaveBeenCalledTimes( 1 );
 	} );
@@ -577,7 +577,7 @@ describe( 'App new-enquiry badge', () => {
 		const badge = screen.getByText( '3 new enquiries' );
 
 		expect( badge.className ).toBe( 'meh-nav-badge' );
-		expect( badge.closest( 'button' ).textContent ).toContain( 'Overview' );
+		expect( badge.closest( 'button' ).textContent ).toContain( 'Enquiries' );
 	} );
 
 	it( 'uses the singular for one and shows nothing for none', async () => {
@@ -597,8 +597,7 @@ describe( 'App new-enquiry badge', () => {
 		);
 
 		total = 0;
-		// The enquiry list's own Refresh — the first one on the page; the
-		// bookings list below it has one too.
+		// The enquiry list's own Refresh.
 		fireEvent.click(
 			screen.getAllByRole( 'button', { name: 'Refresh' } )[ 0 ]
 		);
@@ -610,7 +609,7 @@ describe( 'App new-enquiry badge', () => {
 } );
 
 describe( 'App new-booking badge', () => {
-	it( 'shows how many bookings wait to be acknowledged on the Overview nav item', async () => {
+	it( 'shows how many bookings wait to be acknowledged on the Bookings nav item, from any page', async () => {
 		apiFetch.mockImplementation(
 			respondWith( {
 				...HANDLERS,
@@ -628,8 +627,82 @@ describe( 'App new-booking badge', () => {
 			expect( screen.getByText( '2 new bookings' ) ).toBeTruthy()
 		);
 
+		// Read on the Enquiries page: the count comes from the app's own poll,
+		// not from the bookings list being on screen.
 		expect(
 			screen.getByText( '2 new bookings' ).closest( 'button' ).textContent
-		).toContain( 'Overview' );
+		).toContain( 'Bookings' );
+		expect( screen.queryByText( 'Ada Lovelace' ) ).toBeTruthy();
+		expect( document.querySelector( '.wpbs-bm' ) ).toBeNull();
+	} );
+} );
+
+describe( 'App keeps enquiries and bookings apart (Requirement 24)', () => {
+	it( 'has four separate pages, each showing only its own process', async () => {
+		apiFetch.mockImplementation(
+			respondWith( {
+				...HANDLERS,
+				'GET enquiries/calendar': () => ( { month: '2026-08', days: 31, items: [] } ),
+			} )
+		);
+
+		render( <App /> );
+
+		await waitFor( () => expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy() );
+
+		const nav = [ ...document.querySelectorAll( '.meh-sidenav > ul > li > button' ) ].map(
+			( b ) => b.textContent
+		);
+		expect( nav ).toEqual( [ 'Enquiries', 'Enquiry timeline', 'Bookings', 'Booking calendar' ] );
+
+		// Enquiries: no bookings list on the page.
+		expect( document.querySelector( '.wpbs-bm' ) ).toBeNull();
+
+		await navigate( 'Bookings' );
+		expect( document.querySelector( '.wpbs-bm' ) ).not.toBeNull();
+		expect( screen.queryByText( 'Ada Lovelace' ) ).toBeNull();
+		expect( window.location.pathname ).toBe( '/bookings/bookings/' );
+
+		await navigate( 'Enquiry timeline' );
+		expect( screen.getByRole( 'heading', { name: 'Enquiry timeline' } ) ).toBeTruthy();
+		expect( document.querySelector( '.wpbs-bm' ) ).toBeNull();
+		expect( window.location.pathname ).toBe( '/bookings/enquiry-calendar/' );
+	} );
+
+	it( 'opens an enquiry from the enquiry calendar in the Enquiries page', async () => {
+		apiFetch.mockImplementation(
+			respondWith( {
+				...HANDLERS,
+				'GET enquiries/calendar': () => ( {
+					month: '2026-05',
+					days: 31,
+					items: [
+						{
+							id: 1,
+							first_name: 'Ada',
+							last_name: 'Lovelace',
+							status: 'new',
+							is_test: false,
+							event_type: [],
+							ranges: [ { start: '2026-05-01', end: '2026-05-01', rank: 0 } ],
+						},
+					],
+				} ),
+			} )
+		);
+
+		render( <App /> );
+		await waitFor( () => expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy() );
+
+		await navigate( 'Enquiry timeline' );
+		await waitFor( () => expect( document.querySelector( '.meh-enq-bar' ) ).not.toBeNull() );
+
+		await act( async () => {
+			fireEvent.click( document.querySelector( '.meh-enq-bar' ) );
+		} );
+
+		await waitFor( () => expect( document.querySelector( '.meh-detail' ) ).not.toBeNull() );
+		expect( window.location.pathname ).toBe( '/bookings/' );
+		expect( window.location.search ).toBe( '?enquiry=1' );
 	} );
 } );

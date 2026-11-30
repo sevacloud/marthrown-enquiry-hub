@@ -166,14 +166,14 @@ On **Settings → Enquiry Hub → Bookings**:
 - **Calendars checked for clashes** — the calendars an enquiry's dates are
   checked against. Until saved, the calendars named "Full Site" and "Top Site".
 
-### Calendar overview
+### Booking calendar
 
-The side nav has a **Calendar** view: a site-wide month grid across all
+The side nav has a **Booking calendar** view: a site-wide month grid across all
 calendars, showing pending/accepted bookings as bars. To keep it fast on large
 datasets it:
 
-- loads **lazily** — only when the Calendar tab is opened, so it never blocks
-  the Overview;
+- loads **lazily** — only when the Booking calendar is opened, so it never
+  blocks the other pages;
 - fetches **one month at a time** via `GET /bookings/calendar`;
 - is **cached server-side** for a few minutes (filter `meh_calendar_cache_ttl`,
   invalidated when a conversion writes into a month);
@@ -184,8 +184,36 @@ non-default legend item, e.g. blocked days set by hand) are fetched per calendar
 grouped into consecutive-day spans, and drawn as dashed striped bars so they're
 clearly distinct from real bookings.
 
-Layout is a side nav: **Overview** (New enquiries + Bookings Manager) and
-**Calendar**.
+### Enquiry calendar and timeline
+
+Enquiries have calendars of their own, separate from bookings and not stored in
+WP Booking System. The **Enquiries** page is laid out like WPBS's edit-calendar
+screen: a month calendar on the left (weeks from Monday, each day showing how
+many enquiries have dates on it, per status), with the search and filter
+controls under it, and the enquiry list on the right. The calendar stays in
+view while the list scrolls; choosing a day shows only the enquiries with dates
+on that day. The **Enquiry timeline** page draws every enquiry's candidate dates
+for a month from the Enquiry Store (`GET /enquiries/calendar?month=YYYY-MM`),
+one row per enquiry. The ideal dates are a solid bar, alternatives an outlined
+bar labelled "Alt 1", "Alt 2" (they can be hidden), and each bar is coloured by
+status, with the status also in words. Tick boxes show or hide each status
+(Lost and Closed start hidden). Choosing a bar or a name opens the enquiry. A
+new enquiry is on the calendar as soon as it is created, and a corrected date
+moves straight away.
+
+### Layout
+
+Enquiries and bookings are managed separately. The side nav has four pages:
+
+| Page | Address | What it shows |
+| --- | --- | --- |
+| **Enquiries** | `/bookings/` | Month calendar and search beside the enquiry list; the open enquiry (`?enquiry=<id>`) |
+| **Enquiry timeline** | `/bookings/enquiry-calendar/` | One row per enquiry across the month, by status |
+| **Bookings** | `/bookings/bookings/` | The WPBS bookings list and acknowledging |
+| **Booking calendar** | `/bookings/calendar/` | WPBS bookings by month, by calendar |
+
+The "new enquiries" count sits on Enquiries and the "new bookings" count on
+Bookings, both kept up to date whichever page is open.
 
 ### File structure
 

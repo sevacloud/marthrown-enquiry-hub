@@ -42,6 +42,8 @@ import EnquiryFilters from './EnquiryFilters';
 import EnquiryDetail from './EnquiryDetail';
 import EnquiryForm from './EnquiryForm';
 import HubTable from './HubTable';
+import EnquiryMonthCalendar from './EnquiryMonthCalendar';
+import { currentMonth } from './CalendarView';
 import StatusBadge from './StatusBadge';
 
 /**
@@ -144,6 +146,25 @@ export default function EnquiryManager( {
 	// here rather than in the panel because it is this component and the side nav
 	// that own the controls which would throw it away.
 	const [ noteDirty, setNoteDirty ] = useState( false );
+
+	// The sidebar calendar's month, and the day chosen on it. A chosen day is
+	// the list's candidate-date filter with both ends on that day, so the
+	// filter controls and the calendar can never disagree about it.
+	const [ calendarMonth, setCalendarMonth ] = useState( currentMonth() );
+	const chosenDay =
+		filters.date_from && filters.date_from === filters.date_to
+			? filters.date_from
+			: '';
+	const chooseDay = ( day ) =>
+		setFilters( ( current ) => ( {
+			...current,
+			date_from: day,
+			date_to: day,
+			page: 1,
+		} ) );
+
+	// Bumped on every manual re-read, so the calendar re-reads with the list.
+	const [ refreshKey, setRefreshKey ] = useState( 0 );
 
 	const fetcher = useCallback( () => getEnquiries( filters ), [ filters ] );
 	const { data, loading, error, refetch } = usePolling( fetcher, 60000, [
@@ -284,12 +305,53 @@ export default function EnquiryManager( {
 					>
 						{ __( 'New enquiry', 'marthrown-enquiry-hub' ) }
 					</button>
-					<button type="button" className="button" onClick={ refetch }>
+					<button
+						type="button"
+						className="button"
+						onClick={ () => {
+							refetch();
+							setRefreshKey( ( key ) => key + 1 );
+						} }
+					>
 						{ __( 'Refresh', 'marthrown-enquiry-hub' ) }
 					</button>
 				</div>
 			</header>
 
+			{ /* The WP Booking System edit-calendar layout (Requirement 24.5):
+			     the month calendar and the search controls in a sidebar that
+			     stays put while the list beside it scrolls. On a phone the two
+			     stack. */ }
+			<div className="meh-enquiry-layout">
+				<aside className="meh-enquiry-sidebar" aria-label={ __( 'Enquiry calendar and search', 'marthrown-enquiry-hub' ) }>
+					<EnquiryMonthCalendar
+						month={ calendarMonth }
+						onMonthChange={ setCalendarMonth }
+						selected={ chosenDay }
+						onSelect={ chooseDay }
+						status={ filters.status }
+						hideTest={ !! filters.hide_test }
+						refreshKey={ refreshKey }
+					/>
+					<div className="meh-enquiry-search">
+						<h2 className="meh-enquiry-search__title">
+							{ __( 'Search and filter', 'marthrown-enquiry-hub' ) }
+						</h2>
+						<EnquiryFilters
+							filters={ filters }
+							onChange={ setFilters }
+							eventTypes={ eventTypes }
+						/>
+						<a
+							className="button meh-export-button"
+							href={ enquiriesExportUrl( filters ) }
+						>
+							{ __( 'Export CSV', 'marthrown-enquiry-hub' ) }
+						</a>
+					</div>
+				</aside>
+
+				<div className="meh-enquiry-content">
 			{ /* A half-open candidate-date range is ignored rather than guessed
 			     at, and the API says which end is missing (Requirement 12.8). */ }
 			{ warnings.map( ( warning ) => (
@@ -328,14 +390,6 @@ export default function EnquiryManager( {
 					onTabChange={ ( status ) =>
 						setFilters( { ...filters, status, page: 1 } )
 					}
-					toolbar={
-						<EnquiryFilters
-							filters={ filters }
-							onChange={ setFilters }
-							eventTypes={ eventTypes }
-						/>
-					}
-					exportUrl={ enquiriesExportUrl( filters ) }
 					columns={ COLUMNS }
 					rows={ items }
 					rowKey={ ( row ) => row.id }
@@ -355,6 +409,8 @@ export default function EnquiryManager( {
 					) }
 				/>
 			) }
+				</div>
+			</div>
 		</section>
 	);
 }

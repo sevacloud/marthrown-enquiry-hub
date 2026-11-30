@@ -248,8 +248,9 @@ export default function BookingsManager( { onUnacknowledged } = {} ) {
 	return (
 		<section className="wpbs-bm">
 			<div className="wpbs-plugin-sticky-header">
-				<span className="wpbs-page-heading">
-					{ __( 'Bookings Manager', 'marthrown-enquiry-hub' ) }
+				{ /* Its own page now, so its title is the page's one h1. */ }
+				<h1 className="wpbs-page-heading">
+					{ __( 'Bookings', 'marthrown-enquiry-hub' ) }
 					{ waiting > 0 && (
 						<span className="meh-waiting-badge">
 							{ sprintf(
@@ -264,7 +265,7 @@ export default function BookingsManager( { onUnacknowledged } = {} ) {
 							) }
 						</span>
 					) }
-				</span>
+				</h1>
 				<div className="meh-header-actions">
 					{ calendars.length > 0 && (
 						<span className="meh-newbooking">

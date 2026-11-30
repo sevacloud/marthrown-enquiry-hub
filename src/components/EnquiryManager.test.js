@@ -574,7 +574,7 @@ describe( 'EnquiryManager event type (Requirement 12.19)', () => {
 	it( 'offers the types in use as a filter and asks the list route for the one chosen', async () => {
 		await renderList( { 'GET enquiries': () => WITH_TYPES } );
 
-		const select = screen.getByLabelText( 'Event type' );
+		const select = screen.getByLabelText( 'Filter by event type' );
 		const options = [ ...select.querySelectorAll( 'option' ) ].map(
 			( option ) => option.textContent
 		);
@@ -595,6 +595,55 @@ describe( 'EnquiryManager event type (Requirement 12.19)', () => {
 		const paths = apiFetch.mock.calls.map( ( [ options ] ) => String( options.path ) );
 
 		expect( paths.some( ( path ) => /^enquiries\?.*event_type=Wedding/.test( path ) ) ).toBe( true );
+	} );
+} );
+
+describe( 'EnquiryManager sidebar calendar (Requirement 24.5)', () => {
+	it( 'puts the month calendar and the search controls beside the list, and a chosen day filters the list', async () => {
+		const asked = [];
+
+		apiFetch.mockImplementation(
+			respondWith( {
+				'GET enquiries': ( options ) => {
+					asked.push( String( options.path ) );
+					return LIST;
+				},
+				'GET enquiries/calendar': () => ( {
+					month: '2026-05',
+					days: 31,
+					items: [ { id: 1, status: 'new', ranges: [ { start: '2026-05-01', end: '2026-05-03', rank: 0 } ] } ],
+				} ),
+			} )
+		);
+
+		const { container } = render( <EnquiryManager /> );
+
+		await waitFor( () => expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy() );
+
+		const sidebar = container.querySelector( '.meh-enquiry-sidebar' );
+		expect( sidebar.querySelector( '.meh-month' ) ).not.toBeNull();
+		expect( sidebar.querySelector( 'input[type="search"]' ) ).not.toBeNull();
+		expect( sidebar.textContent ).toContain( 'Export CSV' );
+		expect( container.querySelector( '.meh-enquiry-content table' ) ).not.toBeNull();
+
+		// Show May 2026, then choose the 2nd.
+		await act( async () => {
+			fireEvent.change( screen.getByLabelText( 'Month' ), { target: { value: '5' } } );
+		} );
+		await act( async () => {
+			fireEvent.change( screen.getByLabelText( 'Year' ), { target: { value: '2026' } } );
+		} );
+
+		await waitFor( () =>
+			expect( screen.getByRole( 'button', { name: /^2026-05-02: 1 enquiry/ } ) ).toBeTruthy()
+		);
+
+		await act( async () => {
+			fireEvent.click( screen.getByRole( 'button', { name: /^2026-05-02:/ } ) );
+		} );
+
+		expect( asked.some( ( path ) => /date_from=2026-05-02/.test( path ) && /date_to=2026-05-02/.test( path ) ) ).toBe( true );
+		expect( screen.getByLabelText( 'Candidate dates from' ).value ).toBe( '2026-05-02' );
 	} );
 } );
 

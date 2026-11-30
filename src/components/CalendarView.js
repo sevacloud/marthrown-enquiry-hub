@@ -8,8 +8,9 @@
  */
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useEffect, useCallback } from '@wordpress/element';
-import { Spinner, Notice, Button } from '@wordpress/components';
+import { Spinner, Notice } from '@wordpress/components';
 import { getCalendar } from '../api';
+import MonthNav from './MonthNav';
 
 /**
  * Greedy lane assignment so overlapping bookings stack in separate rows.
@@ -51,7 +52,7 @@ function assignLanes( bookings, ym, days ) {
  * @param {number} fallback Day to use if the date is outside the month.
  * @return {number}
  */
-function clampDay( date, ym, days, fallback ) {
+export function clampDay( date, ym, days, fallback ) {
 	if ( ! date ) {
 		return fallback;
 	}
@@ -68,18 +69,18 @@ function clampDay( date, ym, days, fallback ) {
 	return days;
 }
 
-function shiftMonth( ym, delta ) {
+export function shiftMonth( ym, delta ) {
 	const [ y, m ] = ym.split( '-' ).map( Number );
 	const d = new Date( y, m - 1 + delta, 1 );
 	return `${ d.getFullYear() }-${ String( d.getMonth() + 1 ).padStart( 2, '0' ) }`;
 }
 
-function currentMonth() {
+export function currentMonth() {
 	const d = new Date();
 	return `${ d.getFullYear() }-${ String( d.getMonth() + 1 ).padStart( 2, '0' ) }`;
 }
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
 	__( 'January', 'marthrown-enquiry-hub' ),
 	__( 'February', 'marthrown-enquiry-hub' ),
 	__( 'March', 'marthrown-enquiry-hub' ),
@@ -98,7 +99,7 @@ const MONTH_NAMES = [
    not the order the columns run in. The columns are days of the month, so each
    cell looks its own weekday up here rather than stepping through a fixed
    Monday-to-Sunday week. */
-const WEEKDAY_ABBR = [
+export const WEEKDAY_ABBR = [
 	__( 'Sun', 'marthrown-enquiry-hub' ),
 	__( 'Mon', 'marthrown-enquiry-hub' ),
 	__( 'Tue', 'marthrown-enquiry-hub' ),
@@ -116,7 +117,7 @@ const WEEKDAY_ABBR = [
  * @param {number} shown Year currently displayed.
  * @return {Array<number>} Ascending, no duplicates.
  */
-function yearOptions( shown ) {
+export function yearOptions( shown ) {
 	const now = new Date().getFullYear();
 	const years = new Set( [ shown ] );
 	for ( let y = now - 3; y <= now + 3; y++ ) {
@@ -131,7 +132,7 @@ function yearOptions( shown ) {
  * @param {string} ym 'YYYY-MM'.
  * @return {number|null}
  */
-function todayInMonth( ym ) {
+export function todayInMonth( ym ) {
 	return ym === currentMonth() ? new Date().getDate() : null;
 }
 
@@ -149,7 +150,7 @@ function todayInMonth( ym ) {
  * @return {Object|undefined} Style object, or undefined when there is nothing
  *                            to highlight.
  */
-function todayColumnStyle( day, days ) {
+export function todayColumnStyle( day, days ) {
 	if ( ! day || ! days ) {
 		return undefined;
 	}
@@ -214,7 +215,7 @@ function bookingTooltip( booking ) {
  * @param {boolean}     props.weekdays Whether to label each column's weekday.
  * @return {JSX.Element} The ruler.
  */
-function DayGrid( { days, month, today, weekdays } ) {
+export function DayGrid( { days, month, today, weekdays } ) {
 	const [ y, m ] = month.split( '-' ).map( Number );
 	return (
 		<div
@@ -273,7 +274,6 @@ export default function CalendarView() {
 	const days = data ? data.days : 0;
 	const calendars = data && data.calendars ? data.calendars : [];
 	const available = ! data || data.available !== false;
-	const [ shownYear, shownMonth ] = month.split( '-' ).map( Number );
 	const today = todayInMonth( month );
 	const todayStyle = todayColumnStyle( today, days );
 
@@ -284,70 +284,13 @@ export default function CalendarView() {
 				     the page title, so on this view this is the document's only
 				     heading. */ }
 				<h1 className="wpbs-page-heading">
-					{ __( 'Calendar overview', 'marthrown-enquiry-hub' ) }
+					{ __( 'Booking calendar', 'marthrown-enquiry-hub' ) }
 				</h1>
-				<div className="meh-calendar-nav">
-					<Button
-						className="meh-calendar-nav__arrow"
-						label={ __(
-							'Previous month',
-							'marthrown-enquiry-hub'
-						) }
-						onClick={ () => setMonth( shiftMonth( month, -1 ) ) }
-					>
-						‹
-					</Button>
-					<span className="meh-calendar-month">
-						<select
-							aria-label={ __( 'Month', 'marthrown-enquiry-hub' ) }
-							value={ shownMonth }
-							onChange={ ( e ) =>
-								setMonth(
-									`${ shownYear }-${ String(
-										e.target.value
-									).padStart( 2, '0' ) }`
-								)
-							}
-						>
-							{ MONTH_NAMES.map( ( name, i ) => (
-								<option key={ i } value={ i + 1 }>
-									{ name }
-								</option>
-							) ) }
-						</select>
-						<select
-							aria-label={ __( 'Year', 'marthrown-enquiry-hub' ) }
-							value={ shownYear }
-							onChange={ ( e ) =>
-								setMonth(
-									`${ e.target.value }-${ String(
-										shownMonth
-									).padStart( 2, '0' ) }`
-								)
-							}
-						>
-							{ yearOptions( shownYear ).map( ( y ) => (
-								<option key={ y } value={ y }>
-									{ y }
-								</option>
-							) ) }
-						</select>
-					</span>
-					<Button
-						className="meh-calendar-nav__arrow"
-						label={ __( 'Next month', 'marthrown-enquiry-hub' ) }
-						onClick={ () => setMonth( shiftMonth( month, 1 ) ) }
-					>
-						›
-					</Button>
-					<Button
-						variant="secondary"
-						className="meh-calendar-refresh"
-						onClick={ () => load( month ) }
-					>
-						{ __( 'Refresh', 'marthrown-enquiry-hub' ) }
-					</Button>
-				</div>
+				<MonthNav
+					month={ month }
+					onChange={ setMonth }
+					onRefresh={ () => load( month ) }
+				/>
 			</div>
 
 			{ ! available && (

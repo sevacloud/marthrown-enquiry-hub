@@ -717,6 +717,14 @@ One breakpoint, 782px, the width WordPress switches its own admin to touch at an
 - *Calendar.* The month grid keeps its own sideways scroller (`meh-scroll-x`), with a 104px pinned name column and a "Swipe sideways" hint.
 - *Keyboard.* `.meh-main` sets `scroll-padding-block`, so a focused field is scrolled clear of the on-screen keyboard's edge.
 
+### Separate pages and the enquiry calendar (Requirement 24)
+
+*Pages.* `routing.js` and `FrontendBookings::VIEWS` know four views. The keys already in URLs keep their addresses: `overview` (the root, `/bookings/`) is now the enquiry list alone, and `calendar` (`/bookings/calendar/`) is the booking calendar. `enquiry-calendar` and `bookings` are new; the stored rewrite rules are repaired by the existing once-per-version flush. `App` renders one manager per page. The two nav counts are read by `App` itself on a 60-second poll (`GET /enquiries?per_page=1` for `new_total`, `GET /bookings?per_page=1` for `counts.unacknowledged`), because the list that used to report each count is now only mounted on its own page; the list on screen still reports its own count straight away.
+
+*Enquiry calendar.* No new table: the calendar is a read of `meh_enquiry_dates` joined to `meh_enquiries` (`EnquiryStore::calendar()`), so it is never out of step with the enquiries and nothing touches WPBS. `GET /enquiries/calendar` returns `{ month, days, items }`; each item carries only its ranges that touch the month, with `rank`, and its event types (one extra query for the whole month). `EnquiryCalendar` reuses the booking calendar's grid, day ruler and mobile behaviour (`meh-calendar-*`, `meh-scroll-x`) and its month controls (`MonthNav`, shared with `CalendarView`). Bars are buttons laid out with `grid-column`, in as many lanes as stop an alternative overlapping the ideal range; their colours come from the status badge tints with darker text (7:1 or more), alternatives outlined on white with a dashed edge. A bar or name calls `onOpen( id )`, which `App` turns into the Enquiries page with that enquiry open.
+
+*Enquiries page layout* (Requirement 24.5). Modelled on WPBS's `view-edit-calendar.php` (`.wpbs-edit-calendar-wrapper` / `-sidebar` / `-main-content`): `EnquiryManager` renders `.meh-enquiry-layout` with `.meh-enquiry-sidebar` (sticky within the scrolling `.meh-main`, `max-height: calc(100vh - 170px)` because the header sits above that column) and `.meh-enquiry-content`. The sidebar holds `EnquiryMonthCalendar` and the existing `EnquiryFilters` plus Export CSV, moved out of `HubTable`'s toolbar. `EnquiryMonthCalendar` reads `GET /enquiries/calendar` on the 60-second poll (re-read on Refresh), counts enquiries per day per status client-side (`enquiriesByDay()`, each enquiry once per day whichever of its ranges covers it, matching the overlap filter), and a chosen day is simply `date_from = date_to = day` on the list's filters, so the calendar and the filter inputs share one state. The row-per-enquiry `EnquiryCalendar` remains as the "Enquiry timeline" page.
+
 ### Extension points
 
 | Hook | Type | Purpose |
@@ -1249,9 +1257,15 @@ And *for any* sequence of manual enquiry creation requests, of any length, holdi
 
 **Validates: Requirements 12.4, 12.19, 3.10**
 
+### Property 53: The enquiry calendar shows exactly the enquiry dates in the month asked for
+
+*For any* stored enquiries with any candidate ranges and *any* month, `GET /enquiries/calendar` returns each enquiry with a range sharing a day with the month exactly once, with exactly those ranges (rank kept) and its status; ordered by the earliest shown start, then id; leaving out test enquiries when asked; and an unreadable month falls back to the current month.
+
+**Validates: Requirements 24.1, 24.2**
+
 ### Coverage check against the amended requirements
 
-Every acceptance criterion in the amended requirements document is either carried by one of the 52 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
+Every acceptance criterion in the amended requirements document is either carried by one of the 53 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
 
 The webhook-intake criteria land as before: 2.1–2.6 and 2.13 in Property 6; 2.10 in Property 8; 2.11 in Property 9; 2.7, 2.8, 2.9 and 2.12 in the unit and settings tests; 4.1, 5.7 and 5.8 in Property 13; 4.6 and 4.7 in Property 15; 4.8 in the route-registration tests; 16.8 in Property 6; 16.10, 16.11, 16.12, 16.14 and 16.15 in Property 7, with the `hash_equals` half of 16.10 and the Settings warning half of 16.15 in the unit tests; 16.9 in Property 37 and in the route-registration tests; 16.13 in the settings tests.
 

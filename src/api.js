@@ -39,6 +39,23 @@ export async function getEnquiries( params = {} ) {
 }
 
 /**
+ * The enquiry calendar for one month (Requirement 24): every enquiry with a
+ * candidate date range in that month, with only those ranges and their rank.
+ *
+ * @param {string}  month    `YYYY-MM`.
+ * @param {boolean} hideTest Leave out test enquiries.
+ * @return {Promise<{month: string, days: number, items: Array}>}
+ */
+export function getEnquiryCalendar( month, hideTest = false ) {
+	return apiFetch( {
+		path: addQueryArgs( 'enquiries/calendar', {
+			month,
+			hide_test: hideTest ? 1 : undefined,
+		} ),
+	} );
+}
+
+/**
  * Fetch one enquiry with its dates, terms, notes, history and allowed
  * transitions (Requirement 13.1).
  *
