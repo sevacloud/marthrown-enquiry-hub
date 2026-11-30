@@ -495,6 +495,7 @@ These points were confirmed with the product owner and are treated as fixed inpu
 4. AT those widths, side-by-side layouts (filters, the enquiry detail grid, the convert panel's dates, the enquiry form's date ranges) SHALL stack in one column, and dialogs SHALL fit the screen and scroll inside themselves.
 5. THE closed navigation drawer SHALL be hidden from keyboard focus and assistive technology, and SHALL cast no shadow on the page.
 6. THE hub's front-end route SHALL carry `<meta name="viewport" content="width=device-width, initial-scale=1">`, and THE desktop layout above 782px SHALL be unchanged by these criteria.
+7. AT those widths, THE Menu button that opens the navigation drawer SHALL sit in the page header's top-right corner, on the same line as the logo, rather than in a bar of its own above the content; it SHALL keep its 44px height, its contrast of at least 4.5:1 against the header, and a visible focus ring; WHERE the header slot is absent, THE button SHALL fall back to its own bar. *(Added 30 Nov 2026.)*
 
 ### Requirement 23: Signing In to the Hub
 

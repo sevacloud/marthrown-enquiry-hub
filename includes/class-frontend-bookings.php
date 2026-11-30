@@ -643,6 +643,14 @@ class FrontendBookings {
 				&middot; <a href="<?php echo esc_url( admin_url() ); ?>"><?php esc_html_e( 'Dashboard', 'marthrown-enquiry-hub' ); ?></a>
 				&middot; <a href="<?php echo esc_url( wp_logout_url( self::url() ) ); ?>"><?php esc_html_e( 'Log out', 'marthrown-enquiry-hub' ); ?></a>
 			</p>
+			<?php
+			/*
+			 * Empty until the app loads: on a phone the app puts its Menu
+			 * button here, in the header's top-right corner, instead of in a
+			 * bar of its own above the content. Hidden on wider screens.
+			 */
+			?>
+			<div class="meh-frontend-menu" id="meh-header-menu"></div>
 		</header>
 
 		<div id="enquiry-hub-root"></div>

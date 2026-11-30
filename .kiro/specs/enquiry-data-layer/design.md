@@ -717,6 +717,8 @@ One breakpoint, 782px, the width WordPress switches its own admin to touch at an
 - *Calendar.* The month grid keeps its own sideways scroller (`meh-scroll-x`), with a 104px pinned name column and a "Swipe sideways" hint.
 - *Keyboard.* `.meh-main` sets `scroll-padding-block`, so a focused field is scrolled clear of the on-screen keyboard's edge.
 
+*Menu button in the header* (Requirement 22.7). The header is server markup and the burger belongs to the app, so `FrontendBookings::render_page()` prints an empty `<div class="meh-frontend-menu" id="meh-header-menu">` last in the header and `App` renders the burger into it with `createPortal`, looked up once on mount. Without the slot (the wp-admin screen, an old cached page) the burger falls back to `.meh-mobilebar`. `assets/frontend.css` hides the slot above 782px and, below it, keeps the header on one line with the slot at its right.
+
 ### Separate pages and the enquiry calendar (Requirement 24)
 
 *Pages.* `routing.js` and `FrontendBookings::VIEWS` know four views. The keys already in URLs keep their addresses: `overview` (the root, `/bookings/`) is now the enquiry list alone, and `calendar` (`/bookings/calendar/`) is the booking calendar. `enquiry-calendar` and `bookings` are new; the stored rewrite rules are repaired by the existing once-per-version flush. `App` renders one manager per page. The two nav counts are read by `App` itself on a 60-second poll (`GET /enquiries?per_page=1` for `new_total`, `GET /bookings?per_page=1` for `counts.unacknowledged`), because the list that used to report each count is now only mounted on its own page; the list on screen still reports its own count straight away.

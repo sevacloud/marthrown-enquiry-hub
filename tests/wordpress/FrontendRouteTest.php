@@ -563,5 +563,46 @@ class FrontendRouteTest extends WP_UnitTestCase {
 		unset( $_COOKIE[ FrontendBookings::RETURN_COOKIE ] );
 		$this->assertSame( admin_url(), FrontendBookings::login_redirect( admin_url(), admin_url(), $staff ), 'No cookie: unchanged.' );
 	}
-}
 
+	/**
+	 * Requirement 22.7: the page header carries the empty slot the app puts
+	 * its Menu button in on a phone, after the signed-in line, so it lands in
+	 * the header's top-right corner.
+	 *
+	 * @return void
+	 */
+	public function test_the_header_has_a_slot_for_the_menu_button() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$render = new ReflectionMethod( FrontendBookings::class, 'render_page' );
+		$render->setAccessible( true );
+
+		// Only the header is under test. WordPress's head and footer output
+		// (theme and core styles) is not, and needs built core assets the test
+		// checkout may not have. The test case restores every hook afterwards.
+		remove_all_actions( 'wp_head' );
+		remove_all_actions( 'wp_footer' );
+
+		// The test runner has already printed, so the page's own header()
+		// calls can only warn here; that is not what is under test.
+		set_error_handler(
+			static function ( $errno, $errstr ) {
+				return false !== strpos( $errstr, 'headers already sent' );
+			},
+			E_WARNING
+		);
+
+		ob_start();
+		try {
+			$render->invoke( null );
+		} finally {
+			$html = (string) ob_get_clean();
+			restore_error_handler();
+		}
+
+		$header = substr( $html, (int) strpos( $html, '<header' ), (int) strpos( $html, '</header>' ) - (int) strpos( $html, '<header' ) );
+
+		$this->assertStringContainsString( '<div class="meh-frontend-menu" id="meh-header-menu"></div>', $header, 'The slot is inside the header, and empty.' );
+		$this->assertGreaterThan( strpos( $header, 'meh-frontend-user' ), strpos( $header, 'meh-header-menu' ), 'It comes last, on the right.' );
+	}
+}

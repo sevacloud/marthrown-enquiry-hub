@@ -42,7 +42,13 @@
  * measurement here to fall out of step with the breakpoint.
  */
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { useState, useEffect, useCallback, useRef } from '@wordpress/element';
+import {
+	useState,
+	useEffect,
+	useCallback,
+	useRef,
+	createPortal,
+} from '@wordpress/element';
 import EnquiryManager from './components/EnquiryManager';
 import BookingsManager from './components/BookingsManager';
 import CalendarView from './components/CalendarView';
@@ -88,6 +94,15 @@ export default function App() {
 	} ) );
 	const [ noteDirty, setNoteDirty ] = useState( false );
 	const [ navOpen, setNavOpen ] = useState( false );
+
+	// The page header's empty slot for the menu button (rendered by
+	// `FrontendBookings::render()`). Looked up once: the header is static
+	// server markup that outlives every render of this component.
+	const [ headerSlot ] = useState( () =>
+		typeof document !== 'undefined'
+			? document.getElementById( 'meh-header-menu' )
+			: null
+	);
 
 	// How many enquiries are still `new` (badge on Enquiries, Requirement
 	// 12.18) and how many bookings nobody has acknowledged (badge on Bookings,
@@ -278,24 +293,34 @@ export default function App() {
 		} ) );
 	};
 
+	const burger = (
+		<button
+			type="button"
+			className="meh-burger"
+			aria-expanded={ navOpen }
+			aria-controls="meh-sidenav"
+			onClick={ () => setNavOpen( ( open ) => ! open ) }
+		>
+			<span className="meh-burger__bars" aria-hidden="true" />
+			{ __( 'Menu', 'marthrown-enquiry-hub' ) }
+		</button>
+	);
+
 	return (
 		<div className="meh-app">
 			{ /* The narrow-screen way into the nav. Present in the markup at every
 			     width and hidden by the stylesheet above the breakpoint, so which
 			     layout is in force is a CSS question rather than a measurement
-			     this component has to make and keep up to date. */ }
-			<div className="meh-mobilebar">
-				<button
-					type="button"
-					className="meh-burger"
-					aria-expanded={ navOpen }
-					aria-controls="meh-sidenav"
-					onClick={ () => setNavOpen( ( open ) => ! open ) }
-				>
-					<span className="meh-burger__bars" aria-hidden="true" />
-					{ __( 'Menu', 'marthrown-enquiry-hub' ) }
-				</button>
-			</div>
+			     this component has to make and keep up to date. It sits in the
+			     page header's top-right corner (the server-rendered
+			     `#meh-header-menu` slot), so it takes no row of its own on a
+			     phone; without that slot it falls back to its own bar above the
+			     content. */ }
+			{ headerSlot ? (
+				createPortal( burger, headerSlot )
+			) : (
+				<div className="meh-mobilebar">{ burger }</div>
+			) }
 
 			<div className={ `meh-layout${ navOpen ? ' is-nav-open' : '' }` }>
 				{ /* A button, not a click-handling div: dismissing the drawer is an
