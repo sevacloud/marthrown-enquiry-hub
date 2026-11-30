@@ -46,7 +46,7 @@ class FrontendBookings {
 	 * The React side keeps the same list. A view added here needs adding there
 	 * too, and until it is, the server routes a URL the app will not honour.
 	 */
-	const VIEWS = array( 'calendar' );
+	const VIEWS = array( 'enquiry-calendar', 'bookings', 'calendar' );
 
 	/**
 	 * The view a request without one is asking for.

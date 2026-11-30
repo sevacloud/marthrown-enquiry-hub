@@ -174,9 +174,9 @@ class RestRouteRegistrationTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame(
-			12,
+			13,
 			$enquiry_handlers,
-			'Twelve enquiry registrations across ten paths, two of those paths carrying two methods each.'
+			'Thirteen enquiry registrations across eleven paths, two of those paths carrying two methods each.'
 		);
 		$this->assertCount( 1, $this->handlers_of( IntakeEndpoint::ROUTE ), 'One intake registration.' );
 	}
@@ -413,6 +413,8 @@ class RestRouteRegistrationTest extends WP_UnitTestCase {
 			RestEnquiries::ROUTE_REJECTIONS   => array( 'GET' => true ),
 			RestEnquiries::ROUTE_MIGRATION    => array( 'POST' => true ),
 			RestEnquiries::ROUTE_TEST_RECORDS => array( 'DELETE' => true ),
+			// The enquiry calendar (Requirement 24).
+			RestEnquiries::ROUTE_CALENDAR     => array( 'GET' => true ),
 			IntakeEndpoint::ROUTE             => array( 'POST' => true ),
 		);
 	}

@@ -1102,6 +1102,82 @@ class EnquiryStore {
 	}
 
 	/**
+	 * Every enquiry with a candidate date range touching a window, for the
+	 * enquiry calendar (Requirement 24).
+	 *
+	 * Each enquiry appears once, with only the ranges that overlap the window
+	 * (both end days counted), each carrying its rank: 0 for the ideal dates,
+	 * then the alternatives. Ordered by the first day shown, then by id, so the
+	 * rows read top to bottom in date order. Two queries in all.
+	 *
+	 * @param string $from      `Y-m-d`, first day of the window.
+	 * @param string $to        `Y-m-d`, last day of the window.
+	 * @param bool   $hide_test Leave out test enquiries.
+	 * @return array[] `id`, `first_name`, `last_name`, `status`, `is_test`,
+	 *                 `booking_id`, `event_type`, `ranges` (`start`, `end`, `rank`).
+	 */
+	public static function calendar( $from, $to, $hide_test = false ) {
+		global $wpdb;
+
+		$enquiries = Schema::table( 'enquiries' );
+		$dates     = Schema::table( 'dates' );
+		$test      = $hide_test ? ' AND e.is_test = 0' : '';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT e.id, e.first_name, e.last_name, e.status, e.is_test, e.booking_id, d.start_date, d.end_date, d.position FROM {$enquiries} e INNER JOIN {$dates} d ON d.enquiry_id = e.id WHERE d.end_date >= %s AND d.start_date <= %s{$test} ORDER BY e.id ASC, d.position ASC, d.id ASC", (string) $from, (string) $to ), ARRAY_A );
+
+		$found = array();
+
+		foreach ( (array) $rows as $row ) {
+			$id = (int) $row['id'];
+
+			if ( ! isset( $found[ $id ] ) ) {
+				$found[ $id ] = array(
+					'id'         => $id,
+					'first_name' => (string) $row['first_name'],
+					'last_name'  => (string) $row['last_name'],
+					'status'     => (string) $row['status'],
+					'is_test'    => (bool) (int) $row['is_test'],
+					'booking_id' => null === $row['booking_id'] ? 0 : (int) $row['booking_id'],
+					'event_type' => array(),
+					'ranges'     => array(),
+				);
+			}
+
+			$found[ $id ]['ranges'][] = array(
+				'start' => (string) $row['start_date'],
+				'end'   => (string) $row['end_date'],
+				'rank'  => (int) $row['position'],
+			);
+		}
+
+		if ( $found ) {
+			$terms = self::terms_for_many( array_keys( $found ) );
+
+			foreach ( $found as $id => $item ) {
+				$found[ $id ]['event_type'] = isset( $terms[ $id ]['event_type'] ) ? array_values( (array) $terms[ $id ]['event_type'] ) : array();
+			}
+		}
+
+		$items = array_values( $found );
+
+		$earliest = static function ( array $item ) {
+			return min( array_column( $item['ranges'], 'start' ) );
+		};
+
+		usort(
+			$items,
+			function ( $a, $b ) use ( $earliest ) {
+				$first = strcmp( $earliest( $a ), $earliest( $b ) );
+
+				return 0 !== $first ? $first : $a['id'] - $b['id'];
+			}
+		);
+
+		return $items;
+	}
+
+	/**
 	 * The real table names `EnquiryQuery::build()` substitutes for its tokens.
 	 *
 	 * @return array{dates:string,terms:string}

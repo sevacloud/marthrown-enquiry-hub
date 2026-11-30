@@ -146,6 +146,12 @@ class RestEnquiries {
 	const ROUTE_TEST_RECORDS = '/enquiries/test-records';
 
 	/**
+	 * The enquiry calendar: every enquiry's candidate dates in one month
+	 * (Requirement 24).
+	 */
+	const ROUTE_CALENDAR = '/enquiries/calendar';
+
+	/**
 	 * The capability the two administrative routes require on top of Auth
 	 * (Requirements 15.13, 16.6, 17.7).
 	 */
@@ -401,6 +407,29 @@ class RestEnquiries {
 
 		register_rest_route(
 			self::NAMESPACE,
+			self::ROUTE_CALENDAR,
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'get_calendar' ),
+				'permission_callback' => array( Auth::class, 'rest_permission' ),
+				'args'                => array(
+					'month'     => array(
+						'description'       => 'The month to show, as YYYY-MM. Defaults to this month.',
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'hide_test' => array(
+						'description'       => 'Leave out test enquiries.',
+						'type'              => 'boolean',
+						'default'           => false,
+						'sanitize_callback' => array( __CLASS__, 'sanitize_bool' ),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
 			self::ROUTE_TEST_RECORDS,
 			array(
 				'methods'             => 'DELETE',
@@ -598,6 +627,41 @@ class RestEnquiries {
 		$response->header( self::TOTAL_PAGES_HEADER, (string) (int) $result['total_pages'] );
 
 		return $response;
+	}
+
+	/**
+	 * `GET /enquiries/calendar` — the enquiry calendar for one month
+	 * (Requirement 24).
+	 *
+	 * Built from the candidate date ranges the Enquiry Store already holds, so
+	 * an enquiry is on the calendar the moment it is created, moves when its
+	 * dates are corrected, and nothing is copied into WP Booking System. Each
+	 * enquiry carries only the ranges that touch the month, with their rank, so
+	 * the hub can draw the ideal dates and the alternatives apart.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response
+	 */
+	public static function get_calendar( $request ) {
+		$month = $request instanceof \WP_REST_Request ? (string) $request->get_param( 'month' ) : '';
+
+		if ( ! preg_match( '/^(\d{4})-(\d{2})$/', $month, $parts ) || (int) $parts[2] < 1 || (int) $parts[2] > 12 ) {
+			$month = gmdate( 'Y-m', strtotime( Clock::mysql() ) );
+		}
+
+		$first = $month . '-01';
+		$days  = (int) gmdate( 't', strtotime( $first . ' 00:00:00 UTC' ) );
+		$last  = $month . '-' . str_pad( (string) $days, 2, '0', STR_PAD_LEFT );
+		$hide  = $request instanceof \WP_REST_Request && (bool) $request->get_param( 'hide_test' );
+
+		return new \WP_REST_Response(
+			array(
+				'month' => $month,
+				'days'  => $days,
+				'items' => EnquiryStore::calendar( $first, $last, $hide ),
+			),
+			200
+		);
 	}
 
 	/**

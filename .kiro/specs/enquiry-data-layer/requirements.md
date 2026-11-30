@@ -496,3 +496,16 @@ These points were confirmed with the product owner and are treated as fixed inpu
 5. THE closed navigation drawer SHALL be hidden from keyboard focus and assistive technology, and SHALL cast no shadow on the page.
 6. THE hub's front-end route SHALL carry `<meta name="viewport" content="width=device-width, initial-scale=1">`, and THE desktop layout above 782px SHALL be unchanged by these criteria.
 
+### Requirement 24: Separate Enquiry Management and the Enquiry Calendar
+
+*(Added 30 Nov 2026.)*
+
+**User Story:** As a member of the management team, I want enquiries and bookings managed on separate pages, with a calendar of enquiries of their own, so that I have a clear picture of each without the other in the way.
+
+#### Acceptance Criteria
+
+1. THE Enquiry_API SHALL expose `GET /enquiries/calendar`, registered with `Auth::rest_permission`, which for a `month` parameter (`YYYY-MM`, the current month when absent or unreadable) returns the month, its number of days, and every Enquiry holding a Candidate Date Range that shares at least one day with that month, each once, with its identifier, name, status, `is_test`, `booking_id`, event types and only those ranges, each carrying its rank; ordered by the earliest shown start date, then identifier; and WHEN `hide_test` is true, leaving out test Enquiries.
+2. THE enquiry calendar SHALL be derived from the Enquiry Store's Candidate Date Ranges, so that an Enquiry appears on it when created and its bars move when its dates are corrected; nothing SHALL be written to WP Booking System for it.
+3. THE Enquiry Hub SHALL show an Enquiry calendar page: one row per Enquiry naming the enquirer, its status in words and its event types; each shown range as a bar across its days, the ideal range solid and each alternative outlined with a dashed edge and labelled "Alt N"; each bar coloured by status with text contrast of at least 7:1 and an accessible label giving the enquirer, the range, its dates and the status; status tick boxes that show or hide each status (Lost and Closed hidden at first) with how many Enquiries hold it that month; options to hide alternatives and test Enquiries; month navigation; and choosing a row's name or a bar SHALL open that Enquiry on the Enquiries page.
+4. THE Enquiry Hub SHALL present enquiries and bookings on separate pages — Enquiries (`/bookings/`), Enquiry calendar (`/bookings/enquiry-calendar/`), Bookings (`/bookings/bookings/`) and Booking calendar (`/bookings/calendar/`) — with no page showing both the enquiry list and the bookings list; THE new-enquiry count (Requirement 12.18) SHALL sit on the Enquiries navigation item and the unacknowledged-booking count (Requirement 20.7) on the Bookings item, both refreshed at least every 60 seconds whichever page is open.
+

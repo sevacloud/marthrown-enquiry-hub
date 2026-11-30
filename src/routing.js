@@ -34,7 +34,7 @@
  * naming no view is asking for it, and so is a URL naming a view that no longer
  * exists.
  */
-export const VIEWS = [ 'overview', 'calendar' ];
+export const VIEWS = [ 'overview', 'enquiry-calendar', 'bookings', 'calendar' ];
 
 export const DEFAULT_VIEW = 'overview';
 

@@ -1,7 +1,9 @@
 /**
- * App — side nav switching between the Overview (New Enquiries + Bookings
- * Manager) and the site-wide Calendar. The Calendar view mounts only when
- * selected, so its heavier data loads lazily and never blocks the overview.
+ * App — side nav switching between four separate pages: Enquiries (the
+ * enquiry list and the open enquiry), the Enquiry calendar, Bookings (the
+ * WPBS bookings list) and the Booking calendar. Enquiries and bookings are
+ * kept apart on purpose — two processes, each with its own list and calendar
+ * (Requirement 24). Each page mounts only when selected.
  *
  * The nav also links out to WP Booking System and, for administrators only,
  * the hub's Settings screen.
@@ -44,12 +46,30 @@ import { useState, useEffect, useCallback, useRef } from '@wordpress/element';
 import EnquiryManager from './components/EnquiryManager';
 import BookingsManager from './components/BookingsManager';
 import CalendarView from './components/CalendarView';
+import EnquiryCalendar from './components/EnquiryCalendar';
+import usePolling from './hooks/usePolling';
+import { getEnquiries, getBookings } from './api';
 import { confirmDiscardNote } from './leaveGuard';
 import { initialRoute, readLocation, urlFor, currentUrl } from './routing';
 
+/**
+ * Enquiries and bookings are two separate processes, each with its own list and
+ * its own calendar (Requirement 24). The view keys stay as they were where a
+ * URL already used them: `overview` is the hub's root, `/bookings/`, and is now
+ * the enquiry list; `calendar` is still `/bookings/calendar/`, the booking
+ * calendar.
+ */
 const NAV = [
-	{ key: 'overview', label: __( 'Overview', 'marthrown-enquiry-hub' ) },
-	{ key: 'calendar', label: __( 'Calendar View', 'marthrown-enquiry-hub' ) },
+	{ key: 'overview', label: __( 'Enquiries', 'marthrown-enquiry-hub' ) },
+	{
+		key: 'enquiry-calendar',
+		label: __( 'Enquiry calendar', 'marthrown-enquiry-hub' ),
+	},
+	{ key: 'bookings', label: __( 'Bookings', 'marthrown-enquiry-hub' ) },
+	{
+		key: 'calendar',
+		label: __( 'Booking calendar', 'marthrown-enquiry-hub' ),
+	},
 ];
 
 export default function App() {
@@ -67,15 +87,50 @@ export default function App() {
 	const [ noteDirty, setNoteDirty ] = useState( false );
 	const [ navOpen, setNavOpen ] = useState( false );
 
-	// How many enquiries are still `new`, reported by the enquiry list each time
-	// it polls, for the badge on the Overview nav item (Requirement 12.18). The
-	// Overview is where the enquiry list lives, so that is the item it marks.
+	// How many enquiries are still `new` (badge on Enquiries, Requirement
+	// 12.18) and how many bookings nobody has acknowledged (badge on Bookings,
+	// Requirement 20.7). The two lists now live on different pages, so both
+	// counts are read here on the same 60-second poll whatever page is open;
+	// the list on screen also reports its own count the moment it changes.
 	const [ newEnquiries, setNewEnquiries ] = useState( 0 );
-
-	// How many bookings nobody has acknowledged yet, reported by the bookings
-	// list, for a second badge on the same item — the bookings list lives in
-	// the Overview too (Requirement 20.7).
 	const [ newBookings, setNewBookings ] = useState( 0 );
+
+	const fetchCounts = useCallback(
+		() =>
+			Promise.all( [
+				getEnquiries( { per_page: 1 } ).catch( () => null ),
+				getBookings( { per_page: 1 } ).catch( () => null ),
+			] ),
+		[]
+	);
+	const { data: counts } = usePolling( fetchCounts, 60000, [] );
+
+	useEffect( () => {
+		if ( ! counts ) {
+			return;
+		}
+
+		const [ enquiries, bookings ] = counts;
+
+		if ( enquiries && Number.isFinite( Number( enquiries.newTotal ) ) ) {
+			setNewEnquiries( Number( enquiries.newTotal ) );
+		}
+
+		if ( bookings && Number.isFinite( Number( bookings.unacknowledged ) ) ) {
+			setNewBookings( Number( bookings.unacknowledged ) );
+		}
+	}, [ counts ] );
+
+	// The enquiry calendar opens an enquiry in the enquiry list, where its
+	// panel lives — a request from outside the panel, so `seq` rises.
+	const openEnquiry = useCallback( ( enquiryId ) => {
+		setNavOpen( false );
+		setRoute( ( current ) => ( {
+			view: 'overview',
+			enquiryId,
+			seq: current.seq + 1,
+		} ) );
+	}, [] );
 	const data = window.mehData || {};
 	const view = route.view;
 
@@ -296,7 +351,7 @@ export default function App() {
 												) }
 											/>
 										) }
-									{ 'overview' === item.key &&
+									{ 'bookings' === item.key &&
 										newBookings > 0 && (
 											<NavBadge
 												text={ sprintf(
@@ -399,36 +454,42 @@ export default function App() {
 
 				<main className="meh-main">
 					{ view === 'overview' && (
-						<>
-							<div className="meh-section">
-								{ /* The page's one h1 lives in this section
-								     head rather than in the site header, so the
-								     visible title and the document outline are
-								     the same thing. */ }
-								{ /* No defaultStatus: the component's own
-								     default is "all", which is the tab that
-								     should be selected on open. */ }
-								<EnquiryManager
-									title={ __(
-										'Event enquiries',
-										'marthrown-enquiry-hub'
-									) }
-									headingLevel={ 1 }
-									selection={ {
-										id: route.enquiryId,
-										seq: route.seq,
-									} }
-									onSelect={ onSelect }
-									onDirtyChange={ setNoteDirty }
-									onNewTotal={ setNewEnquiries }
-								/>
-							</div>
-							<div className="meh-section">
-								<BookingsManager
-									onUnacknowledged={ setNewBookings }
-								/>
-							</div>
-						</>
+						<div className="meh-section">
+							{ /* The page's one h1 lives in this section head
+							     rather than in the site header, so the visible
+							     title and the document outline are the same
+							     thing. No defaultStatus: the component's own
+							     default is "all", which is the tab that should
+							     be selected on open. */ }
+							<EnquiryManager
+								title={ __(
+									'Event enquiries',
+									'marthrown-enquiry-hub'
+								) }
+								headingLevel={ 1 }
+								selection={ {
+									id: route.enquiryId,
+									seq: route.seq,
+								} }
+								onSelect={ onSelect }
+								onDirtyChange={ setNoteDirty }
+								onNewTotal={ setNewEnquiries }
+							/>
+						</div>
+					) }
+
+					{ view === 'enquiry-calendar' && (
+						<div className="meh-section">
+							<EnquiryCalendar onOpen={ openEnquiry } />
+						</div>
+					) }
+
+					{ view === 'bookings' && (
+						<div className="meh-section">
+							<BookingsManager
+								onUnacknowledged={ setNewBookings }
+							/>
+						</div>
 					) }
 
 					{ view === 'calendar' && (

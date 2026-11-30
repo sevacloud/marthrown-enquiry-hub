@@ -1914,3 +1914,140 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	color: #50575e;
 	font-size: 14px;
 }
+
+/* --- Enquiry calendar (Requirement 24) -------------------------------------
+ *
+ * Same grid as the booking calendar (rows, pinned names, day ruler, its own
+ * sideways scroller on a phone). Bars and the status key take the status
+ * badge tints with darker text, every pair at least 7:1 (AAA):
+ * new 8.4, contacted 7.4, quoted 9.1, converted 8.6, lost 7.0, closed 8.1.
+ * Alternative dates are outlined on white (7.2:1 and up) with a dashed edge,
+ * and every bar also says "Ideal" / "Alt 1" and its status in words.
+ */
+$meh-enq-status: (
+	new: ( #fcf3d7, #5c3c00 ),
+	contacted: ( #d7e8fb, #0a4b78 ),
+	quoted: ( #e6dcf7, #3c2a70 ),
+	converted: ( #d7f0dd, #114a26 ),
+	lost: ( #fbdada, #8a1f1f ),
+	closed: ( #e6e6e8, #3c434a ),
+);
+
+@each $status, $pair in $meh-enq-status {
+	.meh-enq-bar--#{$status} {
+		background: list.nth( $pair, 1 );
+		color: list.nth( $pair, 2 );
+		border-color: list.nth( $pair, 2 );
+	}
+
+	.meh-enq-bar.meh-enq-bar--#{$status}.is-alternative {
+		background: #fff;
+		color: list.nth( $pair, 2 );
+	}
+}
+
+.meh-enq-bar {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	min-height: 26px;
+	margin: 1px 0;
+	padding: 2px 4px;
+	border: 1px solid;
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.2;
+	text-align: left;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+
+	&.is-alternative {
+		border-style: dashed;
+		border-width: 2px;
+		font-weight: 400;
+	}
+
+	&:focus-visible {
+		outline: 2px solid #1d2327;
+		outline-offset: 1px;
+	}
+}
+
+.meh-enquiry-calendar__filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 10px 0 4px;
+	padding: 0;
+	border: 0;
+}
+
+.meh-enquiry-calendar__status {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px;
+	border: 1px solid;
+	border-radius: 4px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+
+	.count {
+		font-weight: 400;
+	}
+
+	input {
+		margin: 0;
+	}
+}
+
+.meh-enquiry-calendar__options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 20px;
+	margin: 4px 0 8px;
+}
+
+.meh-enquiry-calendar .meh-calendar-rowhead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+	font-weight: 400;
+
+	.meh-enquiry-calendar__name {
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.meh-badge {
+		margin-right: 0;
+	}
+}
+
+.meh-enquiry-calendar__type {
+	flex-basis: 100%;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.meh-enquiry-calendar__empty {
+	padding: 16px 4px;
+	color: #50575e;
+}
+
+@media screen and (max-width: 782px) {
+	.meh-enquiry-calendar__status {
+		min-height: 44px;
+		font-size: 15px;
+	}
+
+	.meh-enq-bar {
+		min-height: 44px;
+		font-size: 14px;
+	}
+}
