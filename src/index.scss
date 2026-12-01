@@ -1885,16 +1885,66 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 		width: 100%;
 	}
 
+	/* The booking's start and end dates side by side, two equal columns
+	   (a phone-width date box is wide enough for either), with any warning
+	   about the range across both. */
 	.meh-detail__convert-dates {
-		flex-direction: column;
-		align-items: stretch;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: end;
+		width: 100%;
 
 		> .meh-date-label {
-			width: 100%;
+			min-width: 0;
 		}
 
 		.meh-date-label input {
 			width: 100%;
+			box-sizing: border-box;
+			font-family: inherit;
+		}
+
+		.meh-date-error {
+			grid-column: 1 / -1;
+		}
+	}
+
+	/* Create booking: the step this panel exists for, so on a phone it is a
+	   large, full-width button under the dates. White on the hub's green is
+	   5.5:1 (AA, large bold text). The hub's own font, not the theme's
+	   button font. */
+	.meh-frontend .meh-app .meh-detail__convert .meh-detail__convert-button,
+	.meh-app .meh-detail__convert .meh-detail__convert-button {
+		flex: 1 1 100%;
+		width: 100%;
+		min-height: 52px;
+		margin-top: 4px;
+		border-color: #097464;
+		background: #097464;
+		color: #fbfbff;
+		font-family: inherit;
+		font-size: 17px;
+		font-weight: 600;
+
+		&:hover,
+		&:focus {
+			border-color: #075c50;
+			background: #075c50;
+			color: #fbfbff;
+		}
+
+		&:focus-visible {
+			outline: 2px solid #1d2327;
+			outline-offset: 2px;
+		}
+
+		/* Unavailable until a calendar and good dates are chosen: grey, so it
+		   does not look ready to press (#50575e on #f0f0f1, 6.9:1). */
+		&:disabled {
+			border-color: #dcdcde;
+			background: #f0f0f1;
+			color: #50575e;
+			cursor: not-allowed;
 		}
 	}
 

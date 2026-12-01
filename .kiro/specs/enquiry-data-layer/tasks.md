@@ -726,6 +726,8 @@ The design defines 53 correctness properties. Each one gets its own property-bas
     - _Requirements: 22.10_
   - [x] 33.3 Jest tests for the drop-down (phone and wide), the filter count and the header order; checked in Chromium at 360, 430 and 1280px
     - _Requirements: 22.9, 22.10_
+  - [x] 33.4 Convert panel on a phone: start and end dates on one row (two-column grid), Create booking (`meh-detail__convert-button`) full width, green with white text, grey when disabled; Jest test; checked at 360, 430 and 1280px
+    - _Requirements: 22.11_
 
 ## Notes
 

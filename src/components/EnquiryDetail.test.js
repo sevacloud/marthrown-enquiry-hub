@@ -710,6 +710,18 @@ describe( 'EnquiryDetail closure outcome', () => {
 		expect( badges ).toEqual( [ 'closed', 'converted' ] );
 	} );
 
+	it( 'marks Create booking for its full-width phone style, after the dates', async () => {
+		const { container } = await renderPanel( HYDRATED );
+
+		const button = screen.getByRole( 'button', { name: 'Create booking' } );
+		const dates = container.querySelector( '.meh-detail__convert-dates' );
+
+		expect( button.classList.contains( 'meh-detail__convert-button' ) ).toBe( true );
+		// Both dates in one box (one row on a phone), the button after it.
+		expect( dates.querySelectorAll( 'input[type="date"]' ) ).toHaveLength( 2 );
+		expect( dates.compareDocumentPosition( button ) & Node.DOCUMENT_POSITION_FOLLOWING ).toBeTruthy();
+	} );
+
 	it( 'keeps the name and #id in the heading, with the badges in their own row beside it', async () => {
 		const { container } = await renderPanel( CLOSED );
 

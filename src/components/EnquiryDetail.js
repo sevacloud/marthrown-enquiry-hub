@@ -771,7 +771,7 @@ export default function EnquiryDetail( {
 							) }
 							<button
 								type="button"
-								className="button"
+								className="button meh-detail__convert-button"
 								disabled={
 									!! busy || ! calendar || '' !== rangeFault
 								}
