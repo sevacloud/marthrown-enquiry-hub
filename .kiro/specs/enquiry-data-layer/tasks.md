@@ -719,6 +719,17 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 32.2 Check every page's bar in Chromium at 320, 360, 390, 430 and 768px (same row from 360px on the Enquiries page; 44px buttons; no sideways scroll)
     - _Requirements: 22.8_
 
+- [x] 33. Phone: "Search and filter" drop-down and the open enquiry's bar (added 1 Dec 2026)
+  - [x] 33.1 `useMediaQuery` hook (`NARROW`, the 782px breakpoint); `EnquiryManager` renders the search title as an `aria-expanded` toggle on a phone, the body `hidden` until opened; `activeFilterCount()` for "N in use"
+    - _Requirements: 22.9_
+  - [x] 33.2 `EnquiryDetail`: status and test badges moved out of the `h3` into `.meh-detail__tags`; phone grid puts name and #id left, Back to list right, badges beneath
+    - _Requirements: 22.10_
+  - [x] 33.3 Jest tests for the drop-down (phone and wide), the filter count and the header order; checked in Chromium at 360, 430 and 1280px
+    - _Requirements: 22.9, 22.10_
+  - [x] 33.4 Convert panel on a phone: start and end dates on one row (two-column grid), Create booking (`meh-detail__convert-button`) full width, green with white text, grey when disabled; Jest test; checked at 360, 430 and 1280px
+    - _Requirements: 22.11_
+
+## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
 - The 53 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two

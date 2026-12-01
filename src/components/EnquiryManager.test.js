@@ -18,7 +18,7 @@
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { respondWith } from '../testing/apiFetchMock';
-import EnquiryManager, { eventTypeText } from './EnquiryManager';
+import EnquiryManager, { eventTypeText, activeFilterCount } from './EnquiryManager';
 
 jest.mock( '@wordpress/api-fetch', () => ( {
 	__esModule: true,
@@ -662,6 +662,79 @@ describe( 'EnquiryManager sidebar calendar (Requirement 24.5)', () => {
 
 		expect( asked.some( ( path ) => /date_from=2026-05-02/.test( path ) && /date_to=2026-05-02/.test( path ) ) ).toBe( true );
 		expect( screen.getByLabelText( 'Candidate dates from' ).value ).toBe( '2026-05-02' );
+	} );
+} );
+
+describe( 'EnquiryManager search and filter on a phone', () => {
+	const original = window.matchMedia;
+
+	/**
+	 * Pretend the window is (or is not) phone width.
+	 *
+	 * @param {boolean} narrow Whether `(max-width: 782px)` matches.
+	 */
+	function setNarrow( narrow ) {
+		window.matchMedia = jest.fn( ( query ) => ( {
+			matches: narrow && '(max-width: 782px)' === query,
+			media: query,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		} ) );
+	}
+
+	afterEach( () => {
+		window.matchMedia = original;
+	} );
+
+	it( 'is a drop-down, shut at first, that says how many filters are in use', async () => {
+		setNarrow( true );
+		const { container } = await renderList();
+
+		const toggle = screen.getByRole( 'button', { name: 'Search and filter' } );
+		const body = container.querySelector( '#meh-enquiry-search-body' );
+
+		expect( toggle.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+		expect( toggle.getAttribute( 'aria-controls' ) ).toBe( 'meh-enquiry-search-body' );
+		expect( body.hidden ).toBe( true );
+
+		await act( async () => {
+			fireEvent.click( toggle );
+		} );
+
+		expect( toggle.getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+		expect( body.hidden ).toBe( false );
+
+		await act( async () => {
+			fireEvent.change( screen.getByPlaceholderText( 'Name, email, phone, note, event type' ), {
+				target: { value: 'ada' },
+			} );
+		} );
+
+		await act( async () => {
+			fireEvent.click( toggle );
+		} );
+
+		// Shut again, and it still says the list is narrowed.
+		expect( body.hidden ).toBe( true );
+		expect( screen.getByRole( 'button', { name: 'Search and filter 1 in use' } ) ).toBe( toggle );
+	} );
+
+	it( 'is a plain, always-open heading on a wider screen', async () => {
+		setNarrow( false );
+		const { container } = await renderList();
+
+		expect( screen.queryByRole( 'button', { name: /Search and filter/ } ) ).toBeNull();
+		expect( screen.getByRole( 'heading', { name: 'Search and filter' } ) ).toBeTruthy();
+		expect( container.querySelector( '#meh-enquiry-search-body' ).hidden ).toBe( false );
+	} );
+
+	it( 'counts each control in use once', () => {
+		expect( activeFilterCount( {} ) ).toBe( 0 );
+		expect( activeFilterCount( { s: '  ', status: 'new', page: 3 } ) ).toBe( 0 );
+		expect(
+			activeFilterCount( { s: 'ada', event_type: 'Wedding', from: '2026-01-01', to: '2026-02-01', date_from: '2026-08-16', date_to: '2026-08-16', hide_test: true } )
+		).toBe( 5 );
+		expect( activeFilterCount( { to: '2026-02-01' } ) ).toBe( 1 );
 	} );
 } );
 

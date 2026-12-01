@@ -502,6 +502,11 @@ export default function EnquiryDetail( {
 							enquiryId
 						) }
 					</span>
+				</h3>
+				{ /* The status and test marker sit beside the heading on a
+				     wide screen, and on a phone on their own row under the
+				     name, with Back to list on the name's right. */ }
+				<div className="meh-detail__tags">
 					<StatusBadge
 						status={ status }
 						closedFrom={ enquiry.closed_from }
@@ -511,7 +516,7 @@ export default function EnquiryDetail( {
 							{ __( 'Test', 'marthrown-enquiry-hub' ) }
 						</span>
 					) }
-				</h3>
+				</div>
 				{ onClose && <CloseButton onClose={ onClose } /> }
 			</header>
 
@@ -766,7 +771,7 @@ export default function EnquiryDetail( {
 							) }
 							<button
 								type="button"
-								className="button"
+								className="button meh-detail__convert-button"
 								disabled={
 									!! busy || ! calendar || '' !== rangeFault
 								}

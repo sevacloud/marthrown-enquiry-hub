@@ -32,10 +32,11 @@
  * owns the URL because it owns the view that is in it; this component owns the
  * panel.
  */
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { useState, useCallback, useEffect, useRef } from '@wordpress/element';
 import { Notice } from '@wordpress/components';
 import usePolling from '../hooks/usePolling';
+import useMediaQuery, { NARROW } from '../hooks/useMediaQuery';
 import { getEnquiries, enquiriesExportUrl } from '../api';
 import { confirmDiscardNote } from '../leaveGuard';
 import EnquiryFilters from './EnquiryFilters';
@@ -165,6 +166,12 @@ export default function EnquiryManager( {
 
 	// Bumped on every manual re-read, so the calendar re-reads with the list.
 	const [ refreshKey, setRefreshKey ] = useState( 0 );
+
+	// On a phone "Search and filter" is a drop-down, shut at first so the
+	// list is not pushed a screen down by controls most visits never use.
+	const narrow = useMediaQuery( NARROW );
+	const [ searchOpen, setSearchOpen ] = useState( false );
+	const activeFilters = activeFilterCount( filters );
 
 	const fetcher = useCallback( () => getEnquiries( filters ), [ filters ] );
 	const { data, loading, error, refetch } = usePolling( fetcher, 60000, [
@@ -333,21 +340,70 @@ export default function EnquiryManager( {
 						hideTest={ !! filters.hide_test }
 						refreshKey={ refreshKey }
 					/>
-					<div className="meh-enquiry-search">
+					<div
+						className={ `meh-enquiry-search${
+							narrow ? ' is-collapsible' : ''
+						}${ ! narrow || searchOpen ? ' is-open' : '' }` }
+					>
 						<h2 className="meh-enquiry-search__title">
-							{ __( 'Search and filter', 'marthrown-enquiry-hub' ) }
+							{ narrow ? (
+								<button
+									type="button"
+									className="meh-enquiry-search__toggle"
+									aria-expanded={ searchOpen }
+									aria-controls="meh-enquiry-search-body"
+									onClick={ () =>
+										setSearchOpen( ( open ) => ! open )
+									}
+								>
+									<span>
+										{ __(
+											'Search and filter',
+											'marthrown-enquiry-hub'
+										) }
+										{ /* While it is shut, say whether anything
+										     in it is narrowing the list. */ }
+										{ activeFilters > 0 && (
+											<span className="meh-enquiry-search__active">
+												{ sprintf(
+													/* translators: %d: number of filters in use */
+													_n(
+														'%d in use',
+														'%d in use',
+														activeFilters,
+														'marthrown-enquiry-hub'
+													),
+													activeFilters
+												) }
+											</span>
+										) }
+									</span>
+									<span
+										className="meh-enquiry-search__chevron"
+										aria-hidden="true"
+									/>
+								</button>
+							) : (
+								__( 'Search and filter', 'marthrown-enquiry-hub' )
+							) }
 						</h2>
-						<EnquiryFilters
-							filters={ filters }
-							onChange={ setFilters }
-							eventTypes={ eventTypes }
-						/>
-						<a
-							className="button meh-export-button"
-							href={ enquiriesExportUrl( filters ) }
+						<div
+							id="meh-enquiry-search-body"
+							className="meh-enquiry-search__body"
+							hidden={ narrow && ! searchOpen }
 						>
-							{ __( 'Export CSV', 'marthrown-enquiry-hub' ) }
-						</a>
+							<EnquiryFilters
+								filters={ filters }
+								onChange={ setFilters }
+								eventTypes={ eventTypes }
+							/>
+							<a
+								className="button meh-export-button"
+								href={ enquiriesExportUrl( filters ) }
+							>
+								{ __( 'Export CSV', 'marthrown-enquiry-hub' ) }
+							</a>
+						</div>
 					</div>
 				</aside>
 
@@ -600,6 +656,26 @@ function warningText( warning ) {
  * @param {Object} row Enquiry list row.
  * @return {string} Class name, or an empty string.
  */
+/**
+ * How many of the search and filter controls are narrowing the list, for the
+ * phone drop-down's "2 in use" while it is shut. Each date range counts once
+ * (a day chosen on the calendar is the candidate-date range).
+ *
+ * @param {Object} filters The list's filters.
+ * @return {number} Controls in use.
+ */
+export function activeFilterCount( filters ) {
+	const f = filters || {};
+
+	return [
+		'' !== String( f.s || '' ).trim(),
+		!! f.event_type,
+		!! ( f.from || f.to ),
+		!! ( f.date_from || f.date_to ),
+		!! f.hide_test,
+	].filter( Boolean ).length;
+}
+
 export function enquiryRowClass( row ) {
 	return row && 'new' === row.status ? 'is-new' : '';
 }

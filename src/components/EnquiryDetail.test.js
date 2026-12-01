@@ -709,6 +709,34 @@ describe( 'EnquiryDetail closure outcome', () => {
 
 		expect( badges ).toEqual( [ 'closed', 'converted' ] );
 	} );
+
+	it( 'marks Create booking for its full-width phone style, after the dates', async () => {
+		const { container } = await renderPanel( HYDRATED );
+
+		const button = screen.getByRole( 'button', { name: 'Create booking' } );
+		const dates = container.querySelector( '.meh-detail__convert-dates' );
+
+		expect( button.classList.contains( 'meh-detail__convert-button' ) ).toBe( true );
+		// Both dates in one box (one row on a phone), the button after it.
+		expect( dates.querySelectorAll( 'input[type="date"]' ) ).toHaveLength( 2 );
+		expect( dates.compareDocumentPosition( button ) & Node.DOCUMENT_POSITION_FOLLOWING ).toBeTruthy();
+	} );
+
+	it( 'keeps the name and #id in the heading, with the badges in their own row beside it', async () => {
+		const { container } = await renderPanel( CLOSED );
+
+		const head = container.querySelector( '.meh-detail__head' );
+		const h3 = head.querySelector( 'h3' );
+
+		// Name and id only: the badges moved out so a phone can put them on
+		// the row beneath, with Back to list beside the name.
+		expect( h3.querySelector( '.meh-detail__id' ) ).toBeTruthy();
+		expect( h3.querySelector( '.meh-badge' ) ).toBeNull();
+		expect( [ ...head.children ].map( ( el ) => el.className || el.tagName ) ).toEqual( [
+			'H3',
+			'meh-detail__tags',
+		] );
+	} );
 } );
 
 describe( 'EnquiryDetail history trail', () => {
