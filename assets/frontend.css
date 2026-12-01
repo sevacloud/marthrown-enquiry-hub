@@ -118,6 +118,12 @@ body.meh-frontend > .meh-staging-banner {
 	font-size: 13px;
 }
 
+/* The slot the app puts its Menu button in on a phone. Above the breakpoint
+   the nav is a column and needs no button. */
+.meh-frontend-menu {
+	display: none;
+}
+
 /* Below the hub's own breakpoint the header is the logo and nothing else: three
    more items beside it wrapped onto a second line and took a third of a phone
    screen with them. The app's nav drawer carries the same name and the same two
@@ -138,6 +144,29 @@ body.meh-frontend > .meh-staging-banner {
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
+	}
+
+	/* The logo on the left and the Menu button in the top-right corner, on
+	   one line however long the site name. */
+	.meh-frontend-header {
+		flex-wrap: nowrap;
+	}
+
+	.meh-frontend-brand {
+		flex: 1 1 auto;
+	}
+
+	.meh-frontend-menu {
+		display: flex;
+		flex: 0 0 auto;
+		margin-left: auto;
+	}
+
+	/* White button on the green header: green text on white is 5.7:1, and a
+	   light focus ring stands out against the green. */
+	.meh-frontend-menu .meh-burger:focus-visible {
+		outline: 2px solid #fbfbff;
+		outline-offset: 2px;
 	}
 }
 

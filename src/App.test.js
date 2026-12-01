@@ -397,6 +397,43 @@ describe( 'App nav drawer', () => {
 		expect( isOpen() ).toBe( false );
 	} );
 
+	it( 'puts the Menu button in the page header when the header has its slot', async () => {
+		const header = document.createElement( 'header' );
+		header.innerHTML = '<div class="meh-frontend-menu" id="meh-header-menu"></div>';
+		document.body.appendChild( header );
+
+		try {
+			const { container } = render( <App /> );
+
+			await waitFor( () =>
+				expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy()
+			);
+
+			const button = screen.getByRole( 'button', { name: 'Menu' } );
+			expect( button.parentElement.id ).toBe( 'meh-header-menu' );
+			expect( container.querySelector( '.meh-mobilebar' ) ).toBeNull();
+
+			// It still opens the drawer from up there.
+			await act( async () => {
+				fireEvent.click( button );
+			} );
+
+			expect( isOpen() ).toBe( true );
+		} finally {
+			header.remove();
+		}
+	} );
+
+	it( 'falls back to its own bar when the header has no slot', async () => {
+		const { container } = render( <App /> );
+
+		await waitFor( () =>
+			expect( screen.getByText( 'Ada Lovelace' ) ).toBeTruthy()
+		);
+
+		expect( container.querySelector( '.meh-mobilebar .meh-burger' ) ).toBeTruthy();
+	} );
+
 	it( 'stays open when the note warning is refused', async () => {
 		window.confirm = jest.fn( () => false );
 

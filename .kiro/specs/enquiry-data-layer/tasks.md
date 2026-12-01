@@ -705,6 +705,14 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 30.3 Jest tests: row click (and not on a row's own controls), lane layout examples and a seeded randomised check of the lane rules, the day labels
     - _Requirements: 24.5, 24.6_
 
+- [x] 31. Put the mobile Menu button in the header's top-right corner (added 30 Nov 2026)
+  - [x] 31.1 Empty `#meh-header-menu` slot in the page header; `App` portals the burger into it, falling back to `.meh-mobilebar`
+    - _Requirements: 22.7_
+  - [x] 31.2 Header CSS: slot hidden on desktop; logo and button on one line on a phone; light focus ring
+    - _Requirements: 22.7_
+  - [x] 31.3 Tests: the slot in the rendered header (`FrontendRouteTest`); the button in the slot, and the fallback (`App.test.js`)
+    - _Requirements: 22.7_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
