@@ -310,7 +310,16 @@ export default function EnquiryManager( {
 							setCreating( true );
 						} }
 					>
-						{ __( 'New enquiry', 'marthrown-enquiry-hub' ) }
+						{ /* "New enquiry", read as "New" on a very narrow phone so
+						     the bar fits on one row; the hidden word is still
+						     spoken, so the button's name never changes. */ }
+						{ __( 'New', 'marthrown-enquiry-hub' ) }
+						{ /* A no-break space: the button is a flex row, which
+						     drops a plain space at the edge of an item. */ }
+						<span className="meh-label-extra">
+							{ '\u00a0' }
+							{ __( 'enquiry', 'marthrown-enquiry-hub' ) }
+						</span>
 					</button>
 					<button
 						type="button"

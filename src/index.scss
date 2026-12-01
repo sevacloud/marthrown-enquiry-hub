@@ -1699,10 +1699,12 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	}
 
 	/* Section bars: a slightly larger title, with the buttons on its right
-	   on the same row. From 360px wide the Enquiries bar's title and both
-	   its buttons fit on one row; when a bar's controls do not fit (a
-	   narrower phone, the Bookings bar's calendar picker), they wrap onto
-	   the next row, still on the right. */
+	   on the same row. The bar's `space-between` puts the buttons at the
+	   right while they share the title's row; when they do not fit (the
+	   Bookings bar's calendar picker) they wrap onto the next row and,
+	   alone there, start at the left, directly beneath the title. Below
+	   360px "New enquiry" reads "New" (see `.meh-label-extra`), so the
+	   Enquiries bar still fits on one row. */
 	.meh-section__head,
 	.wpbs-bm .wpbs-plugin-sticky-header,
 	.meh-calendar .wpbs-plugin-sticky-header {
@@ -1717,9 +1719,7 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 
 	.meh-header-actions {
 		flex-wrap: wrap;
-		justify-content: flex-end;
 		gap: 8px;
-		margin-left: auto;
 	}
 
 	/* `.meh-frontend` for weight over frontend.css's own `.button`. */
@@ -2651,5 +2651,22 @@ $meh-enq-status: (
 		> .button {
 			grid-area: back;
 		}
+	}
+}
+
+/* The extra word in a button label that a very narrow phone drops ("New
+   enquiry" reads "New"). Hidden from sight only, the way `.meh-sr-only`
+   hides, so the button's spoken name stays the whole label. */
+@media screen and (max-width: 359px) {
+	.meh-label-extra {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
 	}
 }

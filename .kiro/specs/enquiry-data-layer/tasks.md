@@ -735,6 +735,12 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 34.2 Jest tests: shut at first with the count, opens, left out when there are none; checked in Chromium at 360 and 1280px
     - _Requirements: 24.7_
 
+- [x] 35. Section bar on a narrow phone: wrapped controls under the title; "New" below 360px (added 1 Dec 2026)
+  - [x] 35.1 `.meh-header-actions` no longer pushed right; the bar's `space-between` keeps it right on the title's row and at the left when it wraps
+    - _Requirements: 22.8_
+  - [x] 35.2 "New enquiry" button: "New" plus `.meh-label-extra` (no-break space + "enquiry"), hidden from sight only below 360px; Jest test; checked at 320, 360, 390, 768 and 1280px
+    - _Requirements: 22.8_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP

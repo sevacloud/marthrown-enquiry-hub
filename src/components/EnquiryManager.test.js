@@ -665,6 +665,19 @@ describe( 'EnquiryManager sidebar calendar (Requirement 24.5)', () => {
 	} );
 } );
 
+describe( 'EnquiryManager New enquiry label', () => {
+	it( 'keeps the whole name, with the word a very narrow phone hides marked', async () => {
+		await renderList();
+
+		const button = screen.getByRole( 'button', { name: 'New enquiry' } );
+		const extra = button.querySelector( '.meh-label-extra' );
+
+		// Hidden from sight only below 360px, so the spoken name never changes.
+		expect( extra.textContent ).toBe( '\u00a0enquiry' );
+		expect( button.firstChild.textContent ).toBe( 'New' );
+	} );
+} );
+
 describe( 'EnquiryManager search and filter on a phone', () => {
 	const original = window.matchMedia;
 
