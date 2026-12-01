@@ -116,6 +116,38 @@
 	&__head {
 		@include meh-section-bar;
 	}
+
+	/* The Enquiries page's title row: white with a 3px green line under it,
+	   the title in green and the buttons green with white text, so it reads
+	   as the page's heading rather than another green bar under the green
+	   page header. Text and buttons use the darker hub green #05554a: 8.7:1
+	   on white, and white on it 8.7:1 (AAA). The line is the brand green. */
+	.meh-frontend &__head,
+	&__head {
+		background: #fff;
+		border-bottom: 3px solid #097464;
+		color: #05554a;
+	}
+}
+
+/* `.meh-frontend .meh-app` for weight over frontend.css's own white `.button`. */
+.meh-frontend .meh-app .meh-section__head .button,
+.meh-app .meh-section__head .button {
+	background: #05554a;
+	border-color: #05554a;
+	color: #fff;
+
+	&:hover,
+	&:focus {
+		background: #043f37;
+		border-color: #043f37;
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid #1d2327;
+		outline-offset: 2px;
+	}
 }
 
 .meh-count {
