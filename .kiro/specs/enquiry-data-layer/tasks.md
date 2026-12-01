@@ -735,6 +735,16 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 34.2 Jest tests: shut at first with the count, opens, left out when there are none; checked in Chromium at 360 and 1280px
     - _Requirements: 24.7_
 
+- [x] 35. Section bar on a narrow phone: wrapped controls under the title; "New" below 360px (added 1 Dec 2026)
+  - [x] 35.1 `.meh-header-actions` no longer pushed right; the bar's `space-between` keeps it right on the title's row and at the left when it wraps
+    - _Requirements: 22.8_
+  - [x] 35.2 "New enquiry" button: "New" plus `.meh-label-extra` (no-break space + "enquiry"), hidden from sight only below 360px; Jest test; checked at 320, 360, 390, 768 and 1280px
+    - _Requirements: 22.8_
+
+- [x] 36. Move "Other enquiries from this email" below the Notes, above the History (added 1 Dec 2026)
+  - [x] 36.1 `EnquiryDetail`: the siblings drop-down moved after the Notes section; Jest test for the order
+    - _Requirements: 24.7_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP

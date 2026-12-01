@@ -800,6 +800,22 @@ describe( 'EnquiryDetail siblings', () => {
 		expect( fold.querySelectorAll( 'li' ) ).toHaveLength( 2 );
 	} );
 
+	it( 'sits below the notes and above the history', async () => {
+		const { container } = await renderPanel( {
+			...ENQUIRY,
+			siblings: [
+				{ id: 3, created_at: '2025-11-04 08:00:00', status: 'new', closed_from: '', event_type: [], site_exclusivity: [] },
+			],
+		} );
+
+		const headings = [ ...container.querySelectorAll( '.meh-detail__section > h4, .meh-detail__section > summary > h4' ) ].map(
+			( h ) => h.firstChild.textContent
+		);
+
+		expect( headings.indexOf( 'Other enquiries from this email' ) ).toBe( headings.indexOf( 'Notes' ) + 1 );
+		expect( headings.indexOf( 'History' ) ).toBe( headings.indexOf( 'Other enquiries from this email' ) + 1 );
+	} );
+
 	it( 'is left out when there are no other enquiries', async () => {
 		const { container } = await renderPanel( { ...ENQUIRY, siblings: [] } );
 
