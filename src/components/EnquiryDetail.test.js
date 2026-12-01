@@ -776,6 +776,36 @@ describe( 'EnquiryDetail history trail', () => {
 } );
 
 describe( 'EnquiryDetail siblings', () => {
+	it( 'is a drop-down, shut at first, with the count showing', async () => {
+		const { container } = await renderPanel( {
+			...ENQUIRY,
+			siblings: [
+				{ id: 3, created_at: '2025-11-04 08:00:00', status: 'new', closed_from: '', event_type: [], site_exclusivity: [] },
+				{ id: 4, created_at: '2025-09-01 08:00:00', status: 'new', closed_from: '', event_type: [], site_exclusivity: [] },
+			],
+		} );
+
+		const fold = container.querySelector( '.meh-detail__siblings' );
+
+		expect( fold.tagName ).toBe( 'DETAILS' );
+		expect( fold.hasAttribute( 'open' ) ).toBe( false );
+
+		const summary = fold.querySelector( 'summary' );
+		expect( summary.textContent ).toBe( 'Other enquiries from this email2' );
+		expect( within( summary ).getByText( '2' ) ).toBeTruthy();
+
+		fireEvent.click( summary );
+
+		expect( fold.hasAttribute( 'open' ) ).toBe( true );
+		expect( fold.querySelectorAll( 'li' ) ).toHaveLength( 2 );
+	} );
+
+	it( 'is left out when there are no other enquiries', async () => {
+		const { container } = await renderPanel( { ...ENQUIRY, siblings: [] } );
+
+		expect( container.querySelector( '.meh-detail__siblings' ) ).toBeNull();
+	} );
+
 	it( 'shows what each earlier enquiry from the same email was for', async () => {
 		const { container } = await renderPanel( {
 			...ENQUIRY,

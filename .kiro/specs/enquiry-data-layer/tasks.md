@@ -729,6 +729,12 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 33.4 Convert panel on a phone: start and end dates on one row (two-column grid), Create booking (`meh-detail__convert-button`) full width, green with white text, grey when disabled; Jest test; checked at 360, 430 and 1280px
     - _Requirements: 22.11_
 
+- [x] 34. "Other enquiries from this email" as a drop-down (added 1 Dec 2026)
+  - [x] 34.1 `EnquiryDetail`: the siblings section is a native `<details>` (`meh-detail__fold`, shut at first) with the count on its summary, styled like the history trail; both get a drawn chevron that turns when open, replacing the browser's triangle, which the phone layout's flex summary hid
+    - _Requirements: 24.7_
+  - [x] 34.2 Jest tests: shut at first with the count, opens, left out when there are none; checked in Chromium at 360 and 1280px
+    - _Requirements: 24.7_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP

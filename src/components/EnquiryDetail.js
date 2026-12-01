@@ -932,14 +932,25 @@ export default function EnquiryDetail( {
 						</p>
 					</div>
 
+					{ /* Shut until asked for, like the history trail: a long
+					     list of earlier enquiries otherwise pushes the notes a
+					     screen down. A native <details>, so it opens with the
+					     keyboard and announces its state with no script. The
+					     count stays on the summary, so whether there is
+					     anything worth opening shows while it is shut. */ }
 					{ list( enquiry.siblings ).length > 0 && (
-						<div className="meh-detail__section">
-							<h4>
-								{ __(
-									'Other enquiries from this email',
-									'marthrown-enquiry-hub'
-								) }
-							</h4>
+						<details className="meh-detail__section meh-detail__fold meh-detail__siblings">
+							<summary>
+								<h4>
+									{ __(
+										'Other enquiries from this email',
+										'marthrown-enquiry-hub'
+									) }
+									<span className="meh-muted meh-detail__trail-count">
+										{ list( enquiry.siblings ).length }
+									</span>
+								</h4>
+							</summary>
 							<ul className="meh-detail__list">
 								{ list( enquiry.siblings ).map( ( sibling ) => (
 									<li key={ sibling.id }>
@@ -991,7 +1002,7 @@ export default function EnquiryDetail( {
 									</li>
 								) ) }
 							</ul>
-						</div>
+						</details>
 					) }
 
 					<div className="meh-detail__section">

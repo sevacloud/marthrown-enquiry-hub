@@ -1359,14 +1359,38 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 		}
 	}
 
-	/* The history trail, collapsed until asked for.
+	/* The history trail and the other enquiries from the same email, each
+	 * collapsed until asked for.
 	 *
 	 * The `h4` inside the summary is `inline-flex` so the marker sits on the
 	 * heading's own line: a block-level heading there would drop below the
 	 * triangle and leave it orphaned on a line of its own. */
-	&__trail {
+	&__trail,
+	&__fold {
 		> summary {
 			cursor: pointer;
+			/* Our own chevron instead of the browser's triangle, which the
+			   phone layout's flex summary hid: the same mark on every
+			   width, turning when the section is open, like the Search and
+			   filter drop-down's. */
+			list-style: none;
+
+			&::-webkit-details-marker {
+				display: none;
+			}
+
+			&::before {
+				content: "";
+				flex: 0 0 auto;
+				display: inline-block;
+				width: 8px;
+				height: 8px;
+				margin: 0 10px 3px 2px;
+				border-right: 2px solid currentColor;
+				border-bottom: 2px solid currentColor;
+				transform: rotate(-45deg);
+				transition: transform 0.15s ease;
+			}
 
 			/* The default outline is drawn around the whole summary box, which is
 			   the full width of the card. Scoped to the heading, the focus ring
@@ -1385,6 +1409,11 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 				align-items: center;
 				gap: 6px;
 			}
+		}
+
+		&[open] > summary::before {
+			margin-bottom: 6px;
+			transform: rotate(45deg);
 		}
 	}
 
