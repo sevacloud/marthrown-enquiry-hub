@@ -18,7 +18,7 @@
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { respondWith } from '../testing/apiFetchMock';
-import EnquiryManager, { eventTypeText, activeFilterCount } from './EnquiryManager';
+import EnquiryManager, { eventTypeText, activeFilterCount, quotedPriceText } from './EnquiryManager';
 
 jest.mock( '@wordpress/api-fetch', () => ( {
 	__esModule: true,
@@ -748,6 +748,35 @@ describe( 'EnquiryManager search and filter on a phone', () => {
 			activeFilterCount( { s: 'ada', event_type: 'Wedding', from: '2026-01-01', to: '2026-02-01', date_from: '2026-08-16', date_to: '2026-08-16', hide_test: true } )
 		).toBe( 5 );
 		expect( activeFilterCount( { to: '2026-02-01' } ) ).toBe( 1 );
+	} );
+} );
+
+describe( 'EnquiryManager quoted price column (Requirement 25.6)', () => {
+	it( 'shows each enquiry\'s quoted price, and a dash with spoken words when there is none', async () => {
+		const { container } = await renderList( {
+			'GET enquiries': () => ( {
+				...LIST,
+				items: [ { ...LIST.items[ 0 ], quoted_price_pence: 125000 }, LIST.items[ 1 ] ],
+			} ),
+		} );
+
+		const cells = [ ...container.querySelectorAll( 'td.meh-cell--quoted_price' ) ];
+
+		expect( cells ).toHaveLength( 2 );
+		// Labelled for the phone card layout.
+		expect( cells[ 0 ].getAttribute( 'data-label' ) ).toBe( 'Quoted price' );
+		expect( cells[ 0 ].textContent ).toBe( '£1,250.00' );
+		expect( cells[ 1 ].textContent ).toBe( '—No quote yet' );
+		expect( cells[ 1 ].textContent ).not.toContain( '£0.00' );
+	} );
+
+	it( 'formats the cell text without ever showing £0.00', () => {
+		const { container, rerender } = render( <span>{ quotedPriceText( 140050 ) }</span> );
+
+		expect( container.textContent ).toBe( '£1,400.50' );
+
+		rerender( <span>{ quotedPriceText( null ) }</span> );
+		expect( container.textContent ).toBe( '—No quote yet' );
 	} );
 } );
 

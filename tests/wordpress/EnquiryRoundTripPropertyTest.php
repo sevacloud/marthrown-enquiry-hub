@@ -433,7 +433,10 @@ class EnquiryRoundTripPropertyTest extends WP_UnitTestCase {
 	 */
 	protected static function as_timestamps( array $written ) {
 		foreach ( EnquiryStore::DATETIME_COLUMNS as $column ) {
-			$written[ $column ] = (int) Clock::at( $written[ $column ] )->format( 'U' );
+			// The quoted price's timestamp is never part of a create.
+			if ( array_key_exists( $column, $written ) ) {
+				$written[ $column ] = (int) Clock::at( $written[ $column ] )->format( 'U' );
+			}
 		}
 
 		return $written;
@@ -507,6 +510,14 @@ class EnquiryRoundTripPropertyTest extends WP_UnitTestCase {
 
 		// Requirement 1.6: to the nearest second, in the site timezone.
 		foreach ( EnquiryStore::DATETIME_COLUMNS as $column ) {
+			// A create never writes the quoted price, so its timestamp reads
+			// back as never set (Requirement 25.1).
+			if ( ! array_key_exists( $column, $written ) ) {
+				$this->assertSame( '', $read[ $column ], sprintf( '`%s` should read back as never set.', $column ) );
+
+				continue;
+			}
+
 			$this->assertSame(
 				Clock::mysql( $written[ $column ] ),
 				$read[ $column ],

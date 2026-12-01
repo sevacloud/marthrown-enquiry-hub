@@ -247,7 +247,9 @@ class RestBookings {
 
 		$response = new \WP_REST_Response(
 			array(
-				'items'     => $result['items'],
+				// Each booking made from an enquiry carries that enquiry's quoted
+				// price, read now rather than copied (Requirement 25.8).
+				'items'     => QuotedPrice::for_bookings( (array) $result['items'] ),
 				'counts'    => $result['counts'],
 				'available' => true,
 			),

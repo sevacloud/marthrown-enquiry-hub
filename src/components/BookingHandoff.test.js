@@ -83,3 +83,32 @@ describe( 'BookingHandoff', () => {
 		expect( empty.container.innerHTML ).toBe( '' );
 	} );
 } );
+
+describe( 'BookingHandoff quoted price (Requirement 25.8)', () => {
+	it( 'says the quoted price and to add it in WPBS', () => {
+		const { container } = render(
+			<BookingHandoff booking={ BOOKING } quotedPrice="£1,250.00" fresh />
+		);
+
+		expect( container.querySelector( '.meh-handoff__price' ).textContent ).toBe(
+			'Quoted price £1,250.00. Add this in WPBS.'
+		);
+		expect( screen.queryByText( 'Quote changed after booking was made' ) ).toBeNull();
+		// The payment line is still there: the price is typed into WPBS by hand.
+		expect( screen.getByText( 'Add the price and payment details in WPBS.' ) ).toBeTruthy();
+	} );
+
+	it( 'says when the quote changed after the booking was made', () => {
+		render( <BookingHandoff booking={ BOOKING } quotedPrice="£1,400.00" quoteChanged /> );
+
+		expect( screen.getByText( 'Quote changed after booking was made' ) ).toBeTruthy();
+	} );
+
+	it( 'shows no price line when there is no quote, never £0.00', () => {
+		const { container } = render( <BookingHandoff booking={ BOOKING } fresh /> );
+
+		expect( container.querySelector( '.meh-handoff__price' ) ).toBeNull();
+		expect( container.textContent ).not.toContain( '£' );
+	} );
+} );
+

@@ -42,6 +42,7 @@ class ExportEnquiriesTest extends WP_UnitTestCase {
 			),
 		),
 		'status'           => 'quoted',
+		'quoted_price_pence' => 125050,
 		'source'           => 'kadence',
 		'created_at'       => '2026-01-02 09:00:00',
 		'message'          => "Two nights, marquee on the lawn.\nRing back after six.",
@@ -62,7 +63,7 @@ class ExportEnquiriesTest extends WP_UnitTestCase {
 	public function test_the_header_names_every_exported_field() {
 		$columns = ExportEnquiries::columns();
 
-		foreach ( array( 'Total guests', 'Event type', 'Site exclusivity', 'Message' ) as $label ) {
+		foreach ( array( 'Total guests', 'Event type', 'Site exclusivity', 'Quoted price (£)', 'Message' ) as $label ) {
 			$this->assertContains( $label, $columns, $label . ' should be a column.' );
 		}
 
@@ -95,6 +96,8 @@ class ExportEnquiriesTest extends WP_UnitTestCase {
 				// alternative is a single day and reads as that one date.
 				'2026-05-01 to 2026-05-03, 2026-05-09',
 				'quoted',
+				// The quoted price as a plain number of pounds (Requirement 25.7).
+				'1250.50',
 				'kadence',
 				'2026-01-02 09:00:00',
 				"Two nights, marquee on the lawn.\nRing back after six.",
@@ -119,6 +122,8 @@ class ExportEnquiriesTest extends WP_UnitTestCase {
 				'event_type'       => array(),
 				'site_exclusivity' => array(),
 				'message'          => '',
+				// No quote: an empty cell, never 0.00 (Requirement 25.7).
+				'quoted_price_pence' => null,
 			)
 		);
 
@@ -127,6 +132,7 @@ class ExportEnquiriesTest extends WP_UnitTestCase {
 		$this->assertSame( '', $row[ 5 ], 'total_guests' );
 		$this->assertSame( '', $row[ 6 ], 'event_type' );
 		$this->assertSame( '', $row[ 7 ], 'site_exclusivity' );
-		$this->assertSame( '', $row[ 12 ], 'message' );
+		$this->assertSame( '', $row[ 10 ], 'quoted_price' );
+		$this->assertSame( '', $row[ 13 ], 'message' );
 	}
 }

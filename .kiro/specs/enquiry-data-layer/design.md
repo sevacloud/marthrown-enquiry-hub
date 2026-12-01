@@ -597,7 +597,7 @@ class BookingCreator {
 
 Guards in order: WPBS available (503), enquiry exists (404), enquiry not closed (409), no existing `booking_id` (409), calendar exists in `SourceWpbs::calendar_names()` (400), both dates parse (400, `meh_booking_invalid_date`), the end date is no earlier than the start (400, `meh_booking_invalid_range`). An omitted end is the single-day booking written the short way: the one date given is both bounds. On success it inserts the booking over that range, guest name/email from the enquiry (test-prefixed in staging), blocks every day of the range via the target calendar's `booked` legend item, stores `booking_id`, records `booking_linked` history holding both bounds and transitions the enquiry to `converted`.
 
-**After converting: Open in WPBS** (Requirement 14.18). Price and payment are finished by hand in WPBS, and the hub stores neither. `BookingHandoff` shows, straight after "Create booking", the booking number, the calendar (named from the calendars the convert control loaded), the dates, any `warnings` in plain English, the line "Add the price and payment details in WPBS." and a primary "Open booking in WPBS" button to the `edit_url` `BookingCreator` builds (white on `#05554a`, 8.7:1). On an enquiry converted earlier the same panel is built from the single-enquiry route's `booking_url` and `booking_calendar`, which `RestEnquiries::linked_booking()` reads through `wpbs_get_booking()` (the enquiry stores only the booking id, and the edit screen also needs the calendar); `BookingCreator::edit_url()` is public so both use one builder.
+**After converting: Open in WPBS** (Requirement 14.18). Price and payment are finished by hand in WPBS. The hub stores no payment data; since 1 Dec it records the price staff quoted, as a note (Requirement 25), and the panel repeats it so it can be typed into WPBS. `BookingHandoff` shows, straight after "Create booking", the booking number, the calendar (named from the calendars the convert control loaded), the dates, any `warnings` in plain English, the line "Add the price and payment details in WPBS." and a primary "Open booking in WPBS" button to the `edit_url` `BookingCreator` builds (white on `#05554a`, 8.7:1). On an enquiry converted earlier the same panel is built from the single-enquiry route's `booking_url` and `booking_calendar`, which `RestEnquiries::linked_booking()` reads through `wpbs_get_booking()` (the enquiry stores only the booking id, and the edit screen also needs the calendar); `BookingCreator::edit_url()` is public so both use one builder.
 
 **The booked range is not confined to the enquiry's candidate ranges.** An earlier guard refused a date the enquirer had not offered, and it refused the case the team meets most often: a range agreed on the telephone a day either side of what was typed into the form, or moved a week to suit another booking. Refusing it left the team creating the booking in WPBS by hand, outside the enquiry it belongs to. The candidate ranges are therefore an affordance of the hub's date control — they are what it offers, and choosing one fills both bounds — rather than a constraint on what may be booked. What remains enforced is that the dates are dates and that the range runs forwards.
 
@@ -783,7 +783,7 @@ All names are `{$wpdb->prefix}meh_…`; with the default `wp_` prefix the longes
 
 **`{prefix}meh_enquiry_notes`** — `id` PK, `enquiry_id` (indexed), `body TEXT`, `author_id BIGINT UNSIGNED`, `created_at DATETIME`.
 
-**`{prefix}meh_enquiry_history`** — `id` PK, `enquiry_id` (indexed), `entry_type VARCHAR(32)` (one of the eight types), `description VARCHAR(255)`, `context LONGTEXT` (JSON: previous/new status, booking id, subscriber id, and for `fields_edited` the changed fields with the previous and new value of each), `actor_id BIGINT UNSIGNED` (`0` = system), `created_at DATETIME`. Insert-only. `fields_edited` needs no schema change: `context` is already JSON and already `LONGTEXT`.
+**`{prefix}meh_enquiry_history`** — `id` PK, `enquiry_id` (indexed), `entry_type VARCHAR(32)` (one of the nine types; `quoted_price` added by Requirement 25.5), `description VARCHAR(255)`, `context LONGTEXT` (JSON: previous/new status, booking id, subscriber id, and for `fields_edited` the changed fields with the previous and new value of each), `actor_id BIGINT UNSIGNED` (`0` = system), `created_at DATETIME`. Insert-only. `fields_edited` needs no schema change: `context` is already JSON and already `LONGTEXT`.
 
 **`{prefix}meh_enquiry_rejections`** — `id` PK, `reason VARCHAR(32)` (`duplicate` | `rate_limited` | `validation` | `storage`), `detail LONGTEXT` (JSON: per-field failures, matched enquiry id), `payload LONGTEXT`, `email VARCHAR(254)`, `source VARCHAR(191)`, `is_test TINYINT(1)`, `created_at DATETIME` (indexed).
 
@@ -895,6 +895,17 @@ All names are `{$wpdb->prefix}meh_…`; with the default `wp_` prefix the longes
 | `meh_migration_completed_at` | Last migration completion time |
 | `meh_enquiry_list`, `meh_enquiry_tag`, `meh_allowed_roles`, `meh_guest_name_field`, `meh_guest_email_field` | Existing, retained |
 | `meh_event_enquiry_calendar` | Retained in the database but no longer read or offered in Settings |
+
+### QuotedPrice (Requirement 25)
+
+*Added 1 Dec 2026.* `includes/class-quoted-price.php`. The plan's 28 Nov decision that the hub stores no price changed in one way: staff may record the price they quoted, as a note that follows onto the booking. It is not a payment record, and nothing is written to WPBS.
+
+- **Storage.** Four columns on `meh_enquiries`, added by schema version 4 (`QuotedPrice::migrate()`, which only `ADD COLUMN`s what is missing): `quoted_price_pence int unsigned NULL` (whole pence, so £1,250.00 is 125000 and no float is stored), `quoted_price_set_by bigint unsigned NULL`, `quoted_price_set_at datetime` and `quote_changed_after_booking tinyint(1)`. They are in `EnquiryStore::COLUMNS` so `update_fields()` can write them and `hydrate()` reads them, and in `CORRECTION_PROTECTED_COLUMNS` because a correction never writes them. `row_for_create()` lists its columns explicitly and none of these is among them, so no create — webhook or manual — can store a price.
+- **Staff only.** The price is not one of `create_args()` (the fields `EnquiryCreator` and `EnquiryEditor` take, which the webhook shares). `RestEnquiries::price_args()` adds `quoted_price` to the create and edit routes only; the handlers parse it with `QuotedPrice::parse()` before anything is written, and call `QuotedPrice::set()` after the create or edit succeeds. A refused price returns one 400 naming it with every other failing field (`price_error()`), and the edit route runs `guard_writable()` first so a closed enquiry is still 409. A request carrying only the price skips `EnquiryEditor::apply()`; `set()` runs the same guard itself.
+- **Parsing.** `parse()` is pure: optional `£`, thousands commas only where they belong (`12,50` is refused rather than guessed at), at most two decimals, never rounded, empty clears, zero refused (so "no quote" and £0.00 cannot be confused), at most £999,999.99. A JSON float is accepted when it sits on a whole number of pence, because a binary float is never exactly 784393.06. `src/quotedPrice.js` mirrors it for the form.
+- **History.** `set()` writes nothing for an unchanged value; otherwise it stores the amount, who and when, moves `updated_at`, sets `quote_changed_after_booking` when the enquiry has a `booking_id`, and appends one `quoted_price` entry (`describe()`), whose context carries both formatted amounts and both pence values.
+- **Bookings.** `RestBookings::get_bookings()` passes its items through `QuotedPrice::for_bookings()`, which makes one `EnquiryStore::quotes_by_booking()` query (the `event_types_by_booking()` pattern: the lowest enquiry id naming the booking wins) and adds `enquiry_id`, `quoted_price_pence`, `quoted_price` and `quote_changed_after_booking`. The booking calendar is left alone because its month is cached and the price must be read fresh.
+- **Screens.** A "Quoted price (£)" `TextControl` (`inputMode="decimal"`, `type="text"`) on `EnquiryForm`, sent on create when filled and on edit when altered (an empty value clears it); a "Quoted price" column in the enquiry list (a dash with a spoken "No quote yet" when empty) that the phone cards pick up; a row on the open enquiry; a "Quoted price" column in the bookings list; and in `BookingHandoff` the line "Quoted price £1,250.00. Add this in WPBS." with "Quote changed after booking was made" (dark amber on pale amber, 8.4:1) when the flag is set. The export adds "Quoted price (£)" as a plain number.
 
 ## Correctness Properties
 
@@ -1267,9 +1278,39 @@ And *for any* sequence of manual enquiry creation requests, of any length, holdi
 
 **Validates: Requirements 24.1, 24.2**
 
+### Property 54: A quoted price is read exactly, or refused with its reason
+
+*For any* amount from 1p to £999,999.99, typed with or without a pound sign, thousands commas, spaces or trailing pence zeros, or sent as a JSON number, `QuotedPrice::parse()` returns exactly that many pence and `format()` shows it as `£` with grouped pounds and two pence digits; a negative amount, a third decimal place, an amount above the limit however many digits it has, zero and anything that is not a number of pounds are each refused with their own code; empty reads as no quote, and a missing quote formats as nothing.
+
+**Validates: Requirements 25.3, 25.4**
+
+### Property 55: Staff set, change and clear a quoted price, and every change is in the trail
+
+*For any* sequence of amounts, repeats, clears and refused values sent through `PATCH /enquiries/{id}`, an accepted value is stored as whole pence and returned formatted, a refused value answers 400 naming `quoted_price` and changes nothing, and the trail holds exactly one `quoted_price` entry per change, in order, attributed to the acting user.
+
+**Validates: Requirements 25.1, 25.3, 25.4, 25.5**
+
+### Property 56: The webhook ignores a quoted price
+
+*For any* valid webhook enquiry carrying a price under any field name and any value, the enquiry is created with no price, nobody recorded as setting one, no "changed after booking" flag and no `quoted_price` entry.
+
+**Validates: Requirement 25.1**
+
+### Property 57: A booking shows its enquiry's quoted price as it is now
+
+*For any* price set before conversion and any later price, a booking row carries its enquiry's current price and identifier, `quote_changed_after_booking` turns true exactly when the price changed after the booking was made (and that change's entry says so), and a booking with no enquiry carries no price.
+
+**Validates: Requirements 25.8, 25.9**
+
+### Property 58: The quoted price migration drops nothing
+
+*For any* number of enquiries stored at schema version 3, upgrading records version 4, adds the four columns, leaves every existing column of every row unchanged, gives every enquiry no price, and a second run of the step changes nothing.
+
+**Validates: Requirements 25.4, 1.12**
+
 ### Coverage check against the amended requirements
 
-Every acceptance criterion in the amended requirements document is either carried by one of the 53 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
+Every acceptance criterion in the amended requirements document is either carried by one of the 58 properties above or named explicitly in the Testing Strategy. No criterion is left without a home, and every `Validates:` annotation has been re-checked against the amended clause numbering.
 
 The webhook-intake criteria land as before: 2.1–2.6 and 2.13 in Property 6; 2.10 in Property 8; 2.11 in Property 9; 2.7, 2.8, 2.9 and 2.12 in the unit and settings tests; 4.1, 5.7 and 5.8 in Property 13; 4.6 and 4.7 in Property 15; 4.8 in the route-registration tests; 16.8 in Property 6; 16.10, 16.11, 16.12, 16.14 and 16.15 in Property 7, with the `hash_equals` half of 16.10 and the Settings warning half of 16.15 in the unit tests; 16.9 in Property 37 and in the route-registration tests; 16.13 in the settings tests.
 
@@ -1284,7 +1325,7 @@ The criteria this amendment introduced or changed land as follows.
 | 7.1, 7.2, 7.3, 7.10, 7.11 (six statuses, forward-only table, `closed` terminal) | Property 20 |
 | 7.12 (`quoted` is not settled) | Property 20 (classification) and Property 22 (job behaviour) |
 | 9.1 (edit route named among the frozen writes) | Property 24 |
-| 11.3 (`fields_edited` among the eight types) | Property 27 |
+| 11.3 (`fields_edited` and `quoted_price` among the nine types) | Property 27 |
 | 15.4 (legacy `quoted` → `quoted`) | Property 35 |
 | 18.1, 18.4, 18.5, 18.7–18.20 (manual creation outcome, guards not applying) | Property 39 |
 | 18.2, 18.3, 18.6 (Manual profile at the route) | Properties 9 and 10 |

@@ -37,8 +37,13 @@ The full behaviour is specified in `.kiro/specs/enquiry-data-layer/`
   a chosen calendar and date range, blocks the days, links it to the enquiry and
   moves the enquiry to `converted`. It sends no email and takes no payment. The
   hub then shows the booking with an **Open booking in WPBS** button, where
-  staff add the price and payment by hand. The hub stores no price or payment
-  data.
+  staff add the price and payment by hand. The hub stores no payment data.
+- **Quoted price** — staff can record the price they quoted on an enquiry (the
+  New enquiry and edit forms). It is stored in whole pence, every change is in
+  the history trail, and it shows in the list, the open enquiry, the CSV export
+  and, once converted, on the booking and in the Open in WPBS panel ("Quoted
+  price £1,250.00. Add this in WPBS."). The website form and the webhook can
+  never set it, and nothing is written to WPBS.
 - **Bookings** — read live from WPBS (`wpbs_get_bookings()`), never copied:
   period tabs (All, Current, Upcoming, Past), status tabs (Pending, Accepted,
   Trash), search, filters, CSV export and a month calendar overview.
@@ -431,7 +436,7 @@ SHOW DATABASES LIKE 'meh\_tests\_%';
 
 ### Property-based testing
 
-The design defines 49 correctness properties, each with its own test task in the
+The design defines 58 correctness properties, each with its own test task in the
 implementation plan. `tests/Generators.php` holds the shared Eris generators —
 valid enquiries, Candidate Date Range lists of one to three ranges, term sets of 0 to 20, values at
 exactly their stored capacity, `total_guests` boundaries of 1 and 10000, and an

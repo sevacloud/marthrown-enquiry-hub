@@ -70,6 +70,7 @@ import {
 import EnquiryForm from './EnquiryForm';
 import ClashWarning from './ClashWarning';
 import BookingHandoff from './BookingHandoff';
+import { formatPrice } from '../quotedPrice';
 import DateRangeInputs from './DateRangeInputs';
 import { isReversed } from '../dateRange';
 import StatusBadge from './StatusBadge';
@@ -130,6 +131,7 @@ const LABELS = {
 	created_at: __( 'Received', 'marthrown-enquiry-hub' ),
 	updated_at: __( 'Last updated', 'marthrown-enquiry-hub' ),
 	status_changed_at: __( 'Status changed', 'marthrown-enquiry-hub' ),
+	quoted_price: __( 'Quoted price', 'marthrown-enquiry-hub' ),
 };
 
 export default function EnquiryDetail( {
@@ -527,6 +529,8 @@ export default function EnquiryDetail( {
 				<BookingHandoff
 					booking={ created }
 					calendar={ created.calendarName }
+					quotedPrice={ formatPrice( enquiry.quoted_price_pence ) }
+					quoteChanged={ !! enquiry.quote_changed_after_booking }
 					fresh
 				/>
 			) : (
@@ -537,6 +541,8 @@ export default function EnquiryDetail( {
 							edit_url: bookingUrl( enquiry ),
 						} }
 						calendar={ text( enquiry.booking_calendar ) }
+						quotedPrice={ formatPrice( enquiry.quoted_price_pence ) }
+						quoteChanged={ !! enquiry.quote_changed_after_booking }
 					/>
 				)
 			) }
@@ -821,6 +827,20 @@ export default function EnquiryDetail( {
 						</Row>
 						<Row label={ LABELS.total_guests }>
 							{ text( enquiry.total_guests ) || '—' }
+						</Row>
+						{ /* Never £0.00 for a missing quote (Requirement 25.3). */ }
+						<Row label={ LABELS.quoted_price }>
+							<span className="meh-detail__price">
+								{ formatPrice( enquiry.quoted_price_pence ) || '—' }
+							</span>
+							{ !! enquiry.quote_changed_after_booking && (
+								<span className="meh-quote-changed">
+									{ __(
+										'Quote changed after booking was made',
+										'marthrown-enquiry-hub'
+									) }
+								</span>
+							) }
 						</Row>
 						<Row label={ LABELS.date_ranges }>
 							{ ranges.length > 0 ? (

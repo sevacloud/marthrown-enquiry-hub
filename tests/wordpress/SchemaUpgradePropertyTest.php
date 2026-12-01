@@ -699,6 +699,11 @@ class SchemaUpgradePropertyTest extends WP_UnitTestCase {
 			'duplicated_from_id',
 			'duplicated_to_id',
 			'payload',
+			// Version 4 (Requirement 25.4).
+			'quoted_price_pence',
+			'quoted_price_set_by',
+			'quoted_price_set_at',
+			'quote_changed_after_booking',
 		);
 	}
 

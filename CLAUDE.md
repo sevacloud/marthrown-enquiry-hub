@@ -46,7 +46,9 @@ the native WP Booking System (WPBS) forms and calendars. The hub only
    confirmation email; the hub sends no email itself.
 4. Release `develop` to `main`.
 
-Decisions: the hub stores no price or payment data. Date clashes **warn
+Decisions: the hub stores no payment data. Since 1 Dec it stores a **quoted
+price** per enquiry (staff only, never from the website form), as a note that
+follows onto the booking; payments, deposits and refunds stay in WPBS. Date clashes **warn
 only** — nothing is blocked and nothing is written to WPBS.
 
 Parked (do not build): group bookings, a priced product catalogue in the hub,

@@ -6,7 +6,7 @@ Implementation proceeds from the bottom of the stack upward: test tooling, then 
 
 All PHP lives in `c:\git-pers\marthrown-enquiry-hub\includes\` as `class-*.php` files declaring static classes in the `\MarthrownEnquiryHub` namespace, matching the existing plugin convention. Tests live under `tests/` and are excluded from the SFTP deploy.
 
-The design defines 53 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
+The design defines 58 correctness properties. Each one gets its own property-based test sub-task, placed immediately after the code it exercises so failures surface early.
 
 ## Tasks
 
@@ -745,10 +745,43 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 36.1 `EnquiryDetail`: the siblings drop-down moved after the Notes section; Jest test for the order
     - _Requirements: 24.7_
 
+- [x] 37. Quoted price on enquiries, following onto the booking (added 1 Dec 2026)
+  - [x] 37.1 Schema version 4: `QuotedPrice::migrate()` adds `quoted_price_pence`, `quoted_price_set_by`, `quoted_price_set_at`, `quote_changed_after_booking`; `MEH_DB_VERSION` 4
+    - _Requirements: 25.4_
+  - [x] 37.2 Write property test for the migration
+    - **Property 58: The quoted price migration drops nothing**
+    - **Validates: Requirements 25.4, 1.12**
+  - [x] 37.3 `QuotedPrice::parse()`, `format()`, `message()`, `describe()`; `src/quotedPrice.js` mirroring them
+    - _Requirements: 25.3_
+  - [x] 37.4 Write property test for reading and showing a price
+    - **Property 54: A quoted price is read exactly, or refused with its reason**
+    - **Validates: Requirements 25.3, 25.4**
+  - [x] 37.5 `QuotedPrice::set()` with the closed guard, `updated_at`, the after-booking flag and one `quoted_price` history entry per change; `quoted_price` added to `HistoryRecorder::TYPES`
+    - _Requirements: 25.2, 25.5, 25.9_
+  - [x] 37.6 REST: `price_args()` on create and edit only, `submitted_price()`, `price_error()`, `sanitize_price()`; `QuotedPrice::present()` on the list and single routes
+    - _Requirements: 25.1, 25.2, 25.3, 25.6_
+  - [x] 37.7 Write property test for the staff write path
+    - **Property 55: Staff set, change and clear a quoted price, and every change is in the trail**
+    - **Validates: Requirements 25.1, 25.3, 25.4, 25.5**
+  - [x] 37.8 Write property test proving the webhook ignores a price
+    - **Property 56: The webhook ignores a quoted price**
+    - **Validates: Requirement 25.1**
+  - [x] 37.9 Bookings: `EnquiryStore::quotes_by_booking()`, `QuotedPrice::for_bookings()` in `GET /bookings`
+    - _Requirements: 25.8, 25.9, 25.10_
+  - [x] 37.10 Write property test for the booking side
+    - **Property 57: A booking shows its enquiry's quoted price as it is now**
+    - **Validates: Requirements 25.8, 25.9**
+  - [x] 37.11 Export: "Quoted price (£)" column (`ExportEnquiries::quoted_price()`)
+    - _Requirements: 25.7_
+  - [x] 37.12 Screens: form field (both forms, `inputMode="decimal"`, checked before sending), list column and phone card, open enquiry row, bookings list column, `BookingHandoff` line and the "Quote changed after booking was made" note
+    - _Requirements: 25.3, 25.6, 25.8, 25.9_
+  - [x] 37.13 Jest tests: the helpers (seeded property run), the form field, the list and booking cells, the open enquiry and the Open in WPBS panel; route, closed-enquiry, refused-price, export and no-WPBS-write examples in `QuotedPriceRoutesTest`
+    - _Requirements: 25.1–25.10_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
-- The 53 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
+- The 58 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two
 - Every property test carries the `Feature: enquiry-data-layer, Property N: …` tag comment and runs at least 100 iterations
 - Pure-logic property tests run without WordPress; store, intake, CRM and REST properties run against the wp-env database with the in-memory fakes
 - Checkpoints sit after each layer so a failing property is caught before the next layer builds on it

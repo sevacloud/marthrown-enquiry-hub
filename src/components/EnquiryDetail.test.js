@@ -1180,3 +1180,37 @@ describe( 'EnquiryDetail convert dates follow the start date (Requirement 3.20)'
 	} );
 } );
 
+describe( 'EnquiryDetail quoted price (Requirement 25)', () => {
+	it( 'shows the quoted price on the open enquiry, or a dash when there is none', async () => {
+		const { container, unmount } = await renderPanel( { ...HYDRATED, quoted_price_pence: 125000 } );
+
+		expect( container.querySelector( '.meh-detail__price' ).textContent ).toBe( '£1,250.00' );
+
+		unmount();
+
+		const empty = await renderPanel( { ...HYDRATED, quoted_price_pence: null } );
+
+		expect( empty.container.querySelector( '.meh-detail__price' ).textContent ).toBe( '—' );
+		expect( empty.container.textContent ).not.toContain( '£0.00' );
+	} );
+
+	it( 'on a converted enquiry, puts the price in the Open in WPBS panel and says when it changed', async () => {
+		const { container } = await renderPanel( {
+			...HYDRATED,
+			status: 'converted',
+			booking_id: 5012,
+			booking_url: 'https://example.test/wp-admin/booking',
+			quoted_price_pence: 140000,
+			quote_changed_after_booking: true,
+		} );
+
+		expect( container.querySelector( '.meh-handoff__price' ).textContent ).toBe(
+			'Quoted price £1,400.00. Add this in WPBS.Quote changed after booking was made'
+		);
+		// Said on the enquiry too, beside the price.
+		expect(
+			container.querySelectorAll( '.meh-quote-changed' ).length
+		).toBe( 2 );
+	} );
+} );
+

@@ -127,7 +127,7 @@ class BookingAckMigrationPropertyTest extends WP_UnitTestCase {
 					$before = $this->snapshot_other_tables();
 
 					$this->assertTrue( Schema::maybe_upgrade(), 'The upgrade succeeds.' );
-					$this->assertSame( 3, Schema::stored_version(), 'Version 3 is recorded.' );
+					$this->assertSame( Schema::CURRENT_VERSION, Schema::stored_version(), 'The current version (3 or later) is recorded.' );
 
 					$rows = $this->ack_rows();
 					sort( $ids );
@@ -186,7 +186,7 @@ class BookingAckMigrationPropertyTest extends WP_UnitTestCase {
 		FakeWpbs::uninstall();
 
 		$this->assertTrue( Schema::maybe_upgrade() );
-		$this->assertSame( 3, Schema::stored_version() );
+		$this->assertSame( Schema::CURRENT_VERSION, Schema::stored_version() );
 		$this->assertSame( array(), $this->ack_rows() );
 
 		$rows = BookingAck::annotate(

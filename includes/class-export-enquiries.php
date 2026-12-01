@@ -136,6 +136,7 @@ class ExportEnquiries {
 			__( 'Site exclusivity', 'marthrown-enquiry-hub' ),
 			__( 'Candidate date ranges', 'marthrown-enquiry-hub' ),
 			__( 'Status', 'marthrown-enquiry-hub' ),
+			__( 'Quoted price (£)', 'marthrown-enquiry-hub' ),
 			__( 'Source', 'marthrown-enquiry-hub' ),
 			__( 'Received', 'marthrown-enquiry-hub' ),
 			__( 'Message', 'marthrown-enquiry-hub' ),
@@ -165,10 +166,32 @@ class ExportEnquiries {
 			self::joined( $enquiry, 'site_exclusivity' ),
 			self::ranges( $enquiry ),
 			self::cell( $enquiry, 'status' ),
+			self::quoted_price( $enquiry ),
 			self::cell( $enquiry, 'source' ),
 			self::cell( $enquiry, 'created_at' ),
 			self::cell( $enquiry, 'message' ),
 		);
+	}
+
+	/**
+	 * The quoted price as a plain number of pounds, such as `1250.00`, or the
+	 * empty cell when there is no quote (Requirement 25.7).
+	 *
+	 * No pound sign and no thousands comma, so a spreadsheet reads it as a
+	 * number it can add up; the column heading says it is in pounds. Never
+	 * `0.00` for a missing quote.
+	 *
+	 * @param array $enquiry Enquiry as the store hydrates it.
+	 * @return string
+	 */
+	public static function quoted_price( array $enquiry ) {
+		$pence = isset( $enquiry['quoted_price_pence'] ) ? $enquiry['quoted_price_pence'] : null;
+
+		if ( null === $pence || (int) $pence <= 0 ) {
+			return '';
+		}
+
+		return intdiv( (int) $pence, 100 ) . '.' . sprintf( '%02d', (int) $pence % 100 );
 	}
 
 	/**

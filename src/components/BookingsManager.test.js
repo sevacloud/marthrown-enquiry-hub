@@ -11,7 +11,7 @@
 import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { respondWith } from '../testing/apiFetchMock';
-import BookingsManager from './BookingsManager';
+import BookingsManager, { BookingQuote } from './BookingsManager';
 
 jest.mock( '@wordpress/api-fetch', () => ( {
 	__esModule: true,
@@ -228,3 +228,42 @@ describe( 'BookingsManager date filter (Requirement 3.20)', () => {
 		await act( async () => {} );
 	} );
 } );
+
+describe( 'BookingsManager quoted price (Requirement 25.8)', () => {
+	it( 'shows the price from the booking\'s enquiry, and nothing for a booking made in WPBS', async () => {
+		apiFetch.mockImplementation(
+			respondWith( {
+				'GET bookings': () => ( {
+					...BOOKINGS,
+					items: [
+						{ ...BOOKINGS.items[ 0 ], enquiry_id: 9, quoted_price: '£1,250.00', quoted_price_pence: 125000 },
+						{ ...BOOKINGS.items[ 0 ], id: 42, guest: 'Walk In', enquiry_id: 0, quoted_price: '', quoted_price_pence: null },
+					],
+				} ),
+				'GET calendars': () => ( { available: true, calendars: [] } ),
+			} )
+		);
+
+		const { container } = render( <BookingsManager /> );
+
+		await waitFor( () => expect( screen.getByText( 'Walk In' ) ).toBeTruthy() );
+
+		const cells = [ ...container.querySelectorAll( 'td.meh-cell--quoted_price' ) ];
+
+		expect( cells[ 0 ].getAttribute( 'data-label' ) ).toBe( 'Quoted price' );
+		expect( cells[ 0 ].textContent ).toBe( '£1,250.00' );
+		expect( cells[ 1 ].textContent ).toBe( '—No quoted price' );
+	} );
+
+	it( 'says when the quote changed after the booking was made', () => {
+		render(
+			<BookingQuote
+				row={ { quoted_price: '£1,400.00', quote_changed_after_booking: true } }
+			/>
+		);
+
+		expect( screen.getByText( '£1,400.00' ) ).toBeTruthy();
+		expect( screen.getByText( 'Quote changed after booking was made' ) ).toBeTruthy();
+	} );
+} );
+

@@ -45,8 +45,11 @@ class Schema {
 	 *
 	 * Version 3 added the booking acknowledgement table and marked every
 	 * booking that already existed as acknowledged — see `BookingAck::migrate()`.
+	 *
+	 * Version 4 added the quoted price columns to the enquiries table — see
+	 * `QuotedPrice::migrate()`. Columns are only added, never dropped.
 	 */
-	const CURRENT_VERSION = 3;
+	const CURRENT_VERSION = 4;
 
 	/**
 	 * Component prefix applied after the WordPress table prefix.
@@ -289,6 +292,7 @@ class Schema {
 				'callback' => array( __CLASS__, 'migrate_dates_to_ranges' ),
 			),
 			3 => self::ack_step(),
+			4 => self::quoted_price_step(),
 		);
 
 		/**
@@ -316,6 +320,24 @@ class Schema {
 		return array(
 			'table'    => 'booking_ack',
 			'callback' => array( __NAMESPACE__ . '\BookingAck', 'migrate' ),
+		);
+	}
+
+	/**
+	 * The version 4 step: the quoted price columns on the enquiries table
+	 * (Requirement 25.4). It only adds columns, so every stored enquiry keeps
+	 * every value it had.
+	 *
+	 * @return array
+	 */
+	protected static function quoted_price_step() {
+		if ( ! class_exists( __NAMESPACE__ . '\\QuotedPrice' ) ) {
+			require_once __DIR__ . '/class-quoted-price.php';
+		}
+
+		return array(
+			'table'    => 'enquiries',
+			'callback' => array( __NAMESPACE__ . '\QuotedPrice', 'migrate' ),
 		);
 	}
 
@@ -799,6 +821,10 @@ class Schema {
 	duplicated_from_id bigint(20) unsigned DEFAULT NULL,
 	duplicated_to_id bigint(20) unsigned DEFAULT NULL,
 	payload longtext NULL,
+	quoted_price_pence int(10) unsigned DEFAULT NULL,
+	quoted_price_set_by bigint(20) unsigned DEFAULT NULL,
+	quoted_price_set_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+	quote_changed_after_booking tinyint(1) NOT NULL DEFAULT '0',
 	PRIMARY KEY  (id),
 	KEY email (email),
 	KEY status (status),

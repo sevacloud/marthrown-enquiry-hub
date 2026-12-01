@@ -46,6 +46,7 @@ import HubTable from './HubTable';
 import EnquiryMonthCalendar from './EnquiryMonthCalendar';
 import { currentMonth } from './CalendarView';
 import StatusBadge from './StatusBadge';
+import { formatPrice } from '../quotedPrice';
 
 /**
  * The six lifecycle statuses, in lifecycle order, with their labels.
@@ -102,6 +103,11 @@ const COLUMNS = [
 		label: __( 'Candidate dates', 'marthrown-enquiry-hub' ),
 	},
 	{ key: 'status', label: __( 'Status', 'marthrown-enquiry-hub' ) },
+	// Staff's quote, beside the status it usually moves with (Requirement 25.6).
+	{
+		key: 'quoted_price',
+		label: __( 'Quoted price', 'marthrown-enquiry-hub' ),
+	},
 	{ key: 'received', label: __( 'Received', 'marthrown-enquiry-hub' ) },
 ];
 
@@ -568,6 +574,9 @@ function renderEnquiryCell( row, column, onOpen ) {
 				/>
 			);
 
+		case 'quoted_price':
+			return quotedPriceText( row.quoted_price_pence );
+
 		case 'received':
 			return day( row.created_at );
 
@@ -697,6 +706,30 @@ export function enquiryRowClass( row ) {
  * @param {Array|string} raw The row's `event_type`.
  * @return {JSX.Element|string} Cell content.
  */
+/**
+ * An enquiry's quoted price as the list shows it: `£1,250.00`, or a dash with
+ * a spoken "No quote yet" — never £0.00 (Requirement 25.3).
+ *
+ * @param {*} pence Stored amount in pence.
+ * @return {JSX.Element|string} Cell content.
+ */
+export function quotedPriceText( pence ) {
+	const price = formatPrice( pence );
+
+	if ( '' === price ) {
+		return (
+			<>
+				<span aria-hidden="true">—</span>
+				<span className="meh-sr-only">
+					{ __( 'No quote yet', 'marthrown-enquiry-hub' ) }
+				</span>
+			</>
+		);
+	}
+
+	return price;
+}
+
 export function eventTypeText( raw ) {
 	const values = ( Array.isArray( raw ) ? raw : [ raw ] )
 		.map( ( value ) => ( null === value || undefined === value ? '' : String( value ).trim() ) )
