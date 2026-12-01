@@ -1656,11 +1656,35 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 		transition: transform 0.2s ease, visibility 0s linear 0.2s;
 	}
 
-	/* Section bars: the buttons wrap under the title when they must. */
+	/* Section bars: a slightly larger title, with the buttons on its right
+	   on the same row. From 360px wide the Enquiries bar's title and both
+	   its buttons fit on one row; when a bar's controls do not fit (a
+	   narrower phone, the Bookings bar's calendar picker), they wrap onto
+	   the next row, still on the right. */
+	.meh-section__head,
+	.wpbs-bm .wpbs-plugin-sticky-header,
+	.meh-calendar .wpbs-plugin-sticky-header {
+		column-gap: 8px;
+
+		h1,
+		h2,
+		.wpbs-page-heading {
+			font-size: 18px;
+		}
+	}
+
 	.meh-header-actions {
 		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: 8px;
-		width: 100%;
+		margin-left: auto;
+	}
+
+	/* `.meh-frontend` for weight over frontend.css's own `.button`. */
+	.meh-frontend .meh-app .meh-header-actions .button,
+	.meh-app .meh-header-actions .button {
+		padding-left: 8px;
+		padding-right: 8px;
 	}
 
 	/* Status and period tabs wrap onto as many rows as they need. */
