@@ -932,79 +932,6 @@ export default function EnquiryDetail( {
 						</p>
 					</div>
 
-					{ /* Shut until asked for, like the history trail: a long
-					     list of earlier enquiries otherwise pushes the notes a
-					     screen down. A native <details>, so it opens with the
-					     keyboard and announces its state with no script. The
-					     count stays on the summary, so whether there is
-					     anything worth opening shows while it is shut. */ }
-					{ list( enquiry.siblings ).length > 0 && (
-						<details className="meh-detail__section meh-detail__fold meh-detail__siblings">
-							<summary>
-								<h4>
-									{ __(
-										'Other enquiries from this email',
-										'marthrown-enquiry-hub'
-									) }
-									<span className="meh-muted meh-detail__trail-count">
-										{ list( enquiry.siblings ).length }
-									</span>
-								</h4>
-							</summary>
-							<ul className="meh-detail__list">
-								{ list( enquiry.siblings ).map( ( sibling ) => (
-									<li key={ sibling.id }>
-										<span className="meh-detail__id">
-											{ sprintf(
-												/* translators: %d: enquiry identifier. */
-												__(
-													'#%d',
-													'marthrown-enquiry-hub'
-												),
-												Number( sibling.id )
-											) }
-										</span>
-										<StatusBadge
-											status={ sibling.status }
-											closedFrom={
-												sibling.closed_from
-											}
-										/>
-										<span className="meh-muted">
-											{ text( sibling.created_at ) }
-										</span>
-
-										{ /* What the enquiry was for, which is
-										     what makes a repeat address worth
-										     looking at: the same person asking
-										     again about the same kind of event
-										     reads very differently from two
-										     unrelated enquiries. Labelled,
-										     because "wedding" and "whole site"
-										     are not self-describing side by
-										     side. */ }
-										<dl className="meh-detail__sibling-terms">
-											<dt>{ LABELS.event_type }</dt>
-											<dd>
-												{ terms(
-													sibling.event_type
-												) }
-											</dd>
-											<dt>
-												{ LABELS.site_exclusivity }
-											</dt>
-											<dd>
-												{ terms(
-													sibling.site_exclusivity
-												) }
-											</dd>
-										</dl>
-									</li>
-								) ) }
-							</ul>
-						</details>
-					) }
-
 					<div className="meh-detail__section">
 						<h4>{ __( 'Notes', 'marthrown-enquiry-hub' ) }</h4>
 
@@ -1071,6 +998,79 @@ export default function EnquiryDetail( {
 							</p>
 						) }
 					</div>
+
+					{ /* Below the notes, which are read on every visit, and
+					     shut until asked for, like the history trail. A native
+					     <details>, so it opens with the keyboard and announces
+					     its state with no script. The count stays on the
+					     summary, so whether there is anything worth opening
+					     shows while it is shut. */ }
+					{ list( enquiry.siblings ).length > 0 && (
+						<details className="meh-detail__section meh-detail__fold meh-detail__siblings">
+							<summary>
+								<h4>
+									{ __(
+										'Other enquiries from this email',
+										'marthrown-enquiry-hub'
+									) }
+									<span className="meh-muted meh-detail__trail-count">
+										{ list( enquiry.siblings ).length }
+									</span>
+								</h4>
+							</summary>
+							<ul className="meh-detail__list">
+								{ list( enquiry.siblings ).map( ( sibling ) => (
+									<li key={ sibling.id }>
+										<span className="meh-detail__id">
+											{ sprintf(
+												/* translators: %d: enquiry identifier. */
+												__(
+													'#%d',
+													'marthrown-enquiry-hub'
+												),
+												Number( sibling.id )
+											) }
+										</span>
+										<StatusBadge
+											status={ sibling.status }
+											closedFrom={
+												sibling.closed_from
+											}
+										/>
+										<span className="meh-muted">
+											{ text( sibling.created_at ) }
+										</span>
+
+										{ /* What the enquiry was for, which is
+										     what makes a repeat address worth
+										     looking at: the same person asking
+										     again about the same kind of event
+										     reads very differently from two
+										     unrelated enquiries. Labelled,
+										     because "wedding" and "whole site"
+										     are not self-describing side by
+										     side. */ }
+										<dl className="meh-detail__sibling-terms">
+											<dt>{ LABELS.event_type }</dt>
+											<dd>
+												{ terms(
+													sibling.event_type
+												) }
+											</dd>
+											<dt>
+												{ LABELS.site_exclusivity }
+											</dt>
+											<dd>
+												{ terms(
+													sibling.site_exclusivity
+												) }
+											</dd>
+										</dl>
+									</li>
+								) ) }
+							</ul>
+						</details>
+					) }
 
 					{ /* Collapsed by default: the trail is the longest thing on
 					     the panel and the least often wanted, so it would
