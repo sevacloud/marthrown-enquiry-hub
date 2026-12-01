@@ -713,6 +713,11 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 31.3 Tests: the slot in the rendered header (`FrontendRouteTest`); the button in the slot, and the fallback (`App.test.js`)
     - _Requirements: 22.7_
 
+- [x] 32. Section bar on a phone: larger title, buttons on the right of the same row (added 1 Dec 2026)
+  - [x] 32.1 Mobile CSS: 18px title, 8px gap, `.meh-header-actions` right-aligned and no longer full width, 8px button padding
+    - _Requirements: 22.8_
+  - [x] 32.2 Check every page's bar in Chromium at 320, 360, 390, 430 and 768px (same row from 360px on the Enquiries page; 44px buttons; no sideways scroll)
+    - _Requirements: 22.8_
 - [x] 33. Phone: "Search and filter" drop-down and the open enquiry's bar (added 1 Dec 2026)
   - [x] 33.1 `useMediaQuery` hook (`NARROW`, the 782px breakpoint); `EnquiryManager` renders the search title as an `aria-expanded` toggle on a phone, the body `hidden` until opened; `activeFilterCount()` for "N in use"
     - _Requirements: 22.9_
