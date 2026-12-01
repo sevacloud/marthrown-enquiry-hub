@@ -778,6 +778,14 @@ The design defines 58 correctness properties. Each one gets its own property-bas
   - [x] 37.13 Jest tests: the helpers (seeded property run), the form field, the list and booking cells, the open enquiry and the Open in WPBS panel; route, closed-enquiry, refused-price, export and no-WPBS-write examples in `QuotedPriceRoutesTest`
     - _Requirements: 25.1–25.10_
 
+- [x] 38. Header logo size and the Enquiries title row (added 1 Dec 2026)
+  - [x] 38.1 `assets/frontend.css`: the logo's height fixed (56px, 48px on a phone), width from the image, capped for the Menu button, `!important` over the theme; it no longer shrinks when the Menu button joins the header
+    - _Requirements: 22.12_
+  - [x] 38.2 `src/index.scss`: `.meh-section__head` white with a 3px `#097464` line, title `#05554a`, buttons `#05554a` with white text (8.7:1)
+    - _Requirements: 24.8_
+  - [x] 38.3 Checked in Chromium at 320, 360, 430, 768 and 1280px, with a theme rule squeezing the logo: logo 48px tall on a phone, title and buttons still on one row from 320px, no sideways scroll
+    - _Requirements: 22.12, 24.8_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP

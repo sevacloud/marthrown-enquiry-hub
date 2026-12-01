@@ -92,13 +92,37 @@ body.meh-frontend > .meh-staging-banner {
 	color: #fbfbff;
 }
 
-/* Constrain whatever the theme's custom logo markup is. */
-.meh-frontend-logo img,
-.meh-frontend-logo .custom-logo {
+/* The logo keeps a fixed height and its own shape, whatever the theme's logo
+   styles say. A theme rule capping the logo's width (or a percentage width
+   inside the header's flex row) used to squeeze it to a sliver once the Menu
+   button joined the header on a phone. The height is set outright and the
+   width follows the image, capped so it always leaves room for the Menu
+   button. `!important` because the theme's stylesheet loads after this one. */
+.meh-frontend .meh-frontend-header .meh-frontend-logo {
 	display: block;
-	height: auto;
-	max-height: 56px;
-	width: auto;
+	flex: 0 0 auto;
+}
+
+.meh-frontend .meh-frontend-header .meh-frontend-logo a {
+	display: block;
+}
+
+.meh-frontend .meh-frontend-header .meh-frontend-logo img,
+.meh-frontend .meh-frontend-header .meh-frontend-logo .custom-logo {
+	display: block;
+	height: 56px !important;
+	width: auto !important;
+	max-width: min(360px, calc(100vw - 150px)) !important;
+	max-height: none !important;
+	object-fit: contain;
+	object-position: left center;
+}
+
+@media screen and (max-width: 782px) {
+	.meh-frontend .meh-frontend-header .meh-frontend-logo img,
+	.meh-frontend .meh-frontend-header .meh-frontend-logo .custom-logo {
+		height: 48px !important;
+	}
 }
 
 .meh-frontend-sitename {
