@@ -359,7 +359,7 @@
 	}
 }
 
-/* The nav's "3 new enquiries" badge: same colours as the attention count,
+/* The nav's "3 new" badge: same colours as the attention count,
    8.7:1. Its own line under the label, so a long count never squeezes it. */
 .meh-nav-badge {
 	display: block;
@@ -1601,7 +1601,15 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 		min-height: 44px;
 		box-sizing: border-box;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		/* Room between a label and its "2 new" badge, which sit side by
+		   side here. */
+		gap: 4px 8px;
+	}
+
+	.meh-sidenav .meh-nav-badge {
+		margin-top: 0;
 	}
 
 	/* @wordpress/components selects set their own 32px height. */

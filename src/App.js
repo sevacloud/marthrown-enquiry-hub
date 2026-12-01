@@ -367,10 +367,10 @@ export default function App() {
 										newEnquiries > 0 && (
 											<NavBadge
 												text={ sprintf(
-													/* translators: %d: number of new enquiries */
+													/* translators: %d: number of new enquiries, shown on the Enquiries menu item */
 													_n(
-														'%d new enquiry',
-														'%d new enquiries',
+														'%d new',
+														'%d new',
 														newEnquiries,
 														'marthrown-enquiry-hub'
 													),
@@ -382,10 +382,10 @@ export default function App() {
 										newBookings > 0 && (
 											<NavBadge
 												text={ sprintf(
-													/* translators: %d: number of bookings not yet acknowledged */
+													/* translators: %d: number of bookings not yet acknowledged, shown on the Bookings menu item */
 													_n(
-														'%d new booking',
-														'%d new bookings',
+														'%d new',
+														'%d new',
 														newBookings,
 														'marthrown-enquiry-hub'
 													),
@@ -533,8 +533,9 @@ export default function App() {
 /**
  * A count of work waiting, shown on a nav item.
  *
- * The visible text is the whole sentence ("3 new enquiries"), so the badge
- * reads the same to a screen reader as it does on screen, and nothing depends
+ * The visible text is short ("3 new"): it sits inside the nav item, so the
+ * item's own label says what is new, and a screen reader hears the two
+ * together ("Enquiries 3 new"). Words as well as colour, so nothing depends
  * on the colour alone.
  *
  * @param {Object} props
