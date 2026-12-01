@@ -1191,13 +1191,26 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	&__head {
 		@include meh-section-bar;
 
-		/* This heading carries the status badge and the test marker inline
-		   beside the name, so it is a flex row in its own right. */
+		/* The name and its #id. */
 		h3 {
 			display: flex;
 			align-items: center;
 			flex-wrap: wrap;
 			gap: 8px;
+		}
+
+		/* The status badge and test marker, beside the name on a wide
+		   screen; Back to list stays at the far right. */
+		.meh-detail__tags {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 8px;
+			margin-right: auto;
+
+			.meh-badge {
+				margin-right: 0;
+			}
 		}
 
 		/* The identifier is grey where it appears in the siblings list, on
@@ -2411,6 +2424,86 @@ $meh-enq-status: (
 	font-weight: 600;
 }
 
+.meh-enquiry-search__body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+/* On a phone the title is a full-width button that opens and shuts the
+   panel: dark text on white (16:1), a 48px target, and a chevron that turns
+   when it is open. */
+.meh-enquiry-search.is-collapsible {
+	padding: 0;
+
+	.meh-enquiry-search__title {
+		font-size: 16px;
+	}
+
+	.meh-enquiry-search__body {
+		padding: 0 12px 12px;
+	}
+}
+
+.meh-enquiry-search__toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	min-height: 48px;
+	margin: 0;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: 4px;
+	background: #fff;
+	color: #1d2327;
+	font: inherit;
+	font-weight: 600;
+	text-align: left;
+	cursor: pointer;
+
+	&:hover {
+		color: #097464;
+	}
+
+	&:focus-visible {
+		outline: 2px solid #097464;
+		outline-offset: -2px;
+	}
+}
+
+/* "2 in use": dark green on a pale green tint, 7.5:1 (AAA). */
+.meh-enquiry-search__active {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #e6f4f1;
+	color: #06574c;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.meh-enquiry-search__chevron {
+	flex: 0 0 auto;
+	width: 10px;
+	height: 10px;
+	margin-right: 4px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: translateY(-3px) rotate(45deg);
+	transition: transform 0.15s ease;
+
+	.is-open & {
+		transform: translateY(2px) rotate(-135deg);
+	}
+}
+
 @media screen and (max-width: 782px) {
 	.meh-month__day {
 		min-height: max(48px, calc(var(--meh-lanes, 0) * 12px + 4px));
@@ -2422,5 +2515,38 @@ $meh-enq-status: (
 
 	.meh-month__legend {
 		font-size: 14px;
+	}
+
+	/* An open enquiry's bar: the name and #id on the left with Back to list
+	   on the right of the same row, and the status and test marker on the
+	   row beneath. */
+	.meh-detail__head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			"title back"
+			"tags tags";
+		align-items: center;
+
+		/* Text flow rather than a flex row, so a long name wraps and the
+		   #id follows its last word instead of taking a line of its own. */
+		h3 {
+			grid-area: title;
+			display: block;
+		}
+
+		h3 .meh-detail__id {
+			margin-left: 6px;
+			white-space: nowrap;
+		}
+
+		.meh-detail__tags {
+			grid-area: tags;
+			margin-right: 0;
+		}
+
+		> .button {
+			grid-area: back;
+		}
 	}
 }

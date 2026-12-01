@@ -713,7 +713,14 @@ The design defines 53 correctness properties. Each one gets its own property-bas
   - [x] 31.3 Tests: the slot in the rendered header (`FrontendRouteTest`); the button in the slot, and the fallback (`App.test.js`)
     - _Requirements: 22.7_
 
-## Notes
+- [x] 33. Phone: "Search and filter" drop-down and the open enquiry's bar (added 1 Dec 2026)
+  - [x] 33.1 `useMediaQuery` hook (`NARROW`, the 782px breakpoint); `EnquiryManager` renders the search title as an `aria-expanded` toggle on a phone, the body `hidden` until opened; `activeFilterCount()` for "N in use"
+    - _Requirements: 22.9_
+  - [x] 33.2 `EnquiryDetail`: status and test badges moved out of the `h3` into `.meh-detail__tags`; phone grid puts name and #id left, Back to list right, badges beneath
+    - _Requirements: 22.10_
+  - [x] 33.3 Jest tests for the drop-down (phone and wide), the filter count and the header order; checked in Chromium at 360, 430 and 1280px
+    - _Requirements: 22.9, 22.10_
+
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP
 - The 53 correctness properties map one-to-one onto the property test sub-tasks; no property is split and no test covers two

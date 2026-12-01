@@ -496,6 +496,8 @@ These points were confirmed with the product owner and are treated as fixed inpu
 5. THE closed navigation drawer SHALL be hidden from keyboard focus and assistive technology, and SHALL cast no shadow on the page.
 6. THE hub's front-end route SHALL carry `<meta name="viewport" content="width=device-width, initial-scale=1">`, and THE desktop layout above 782px SHALL be unchanged by these criteria.
 7. AT those widths, THE Menu button that opens the navigation drawer SHALL sit in the page header's top-right corner, on the same line as the logo, rather than in a bar of its own above the content; it SHALL keep its 44px height, its contrast of at least 4.5:1 against the header, and a visible focus ring; WHERE the header slot is absent, THE button SHALL fall back to its own bar. *(Added 30 Nov 2026.)*
+9. AT those widths, THE Enquiries page's "Search and filter" panel SHALL be a drop-down, shut when the page opens: its title a full-width button at least 44px tall that opens and shuts it, announcing whether it is open, and saying while shut how many of its controls are narrowing the list ("2 in use"); above those widths it SHALL stay an always-open panel with a plain heading. *(Added 1 Dec 2026.)*
+10. AT those widths, an open Enquiry's bar SHALL show the enquirer's name and identifier on the left with Back to list on the right of the same row, and the status and test badges on the row beneath; the identifier SHALL follow the name's last word rather than take a line of its own. Above those widths the badges SHALL stay beside the name. *(Added 1 Dec 2026.)*
 
 ### Requirement 23: Signing In to the Hub
 

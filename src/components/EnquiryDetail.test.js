@@ -709,6 +709,22 @@ describe( 'EnquiryDetail closure outcome', () => {
 
 		expect( badges ).toEqual( [ 'closed', 'converted' ] );
 	} );
+
+	it( 'keeps the name and #id in the heading, with the badges in their own row beside it', async () => {
+		const { container } = await renderPanel( CLOSED );
+
+		const head = container.querySelector( '.meh-detail__head' );
+		const h3 = head.querySelector( 'h3' );
+
+		// Name and id only: the badges moved out so a phone can put them on
+		// the row beneath, with Back to list beside the name.
+		expect( h3.querySelector( '.meh-detail__id' ) ).toBeTruthy();
+		expect( h3.querySelector( '.meh-badge' ) ).toBeNull();
+		expect( [ ...head.children ].map( ( el ) => el.className || el.tagName ) ).toEqual( [
+			'H3',
+			'meh-detail__tags',
+		] );
+	} );
 } );
 
 describe( 'EnquiryDetail history trail', () => {
