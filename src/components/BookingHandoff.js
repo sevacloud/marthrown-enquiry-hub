@@ -13,6 +13,11 @@
  * - not fresh: on an enquiry converted earlier, so the same link is always one
  *   click away.
  *
+ * When the enquiry carries a quoted price (Requirement 25.8), the panel adds
+ * "Quoted price £1,250.00. Add this in WPBS." — the hub records the quote but
+ * writes nothing to WPBS, so it is typed in there by hand. If the quote changed
+ * after the booking was made, it says so.
+ *
  * Colours: dark text on a pale green, 14:1, with a solid green bar; the button
  * is white on `#05554a`, 8.7:1 — AAA throughout.
  */
@@ -46,9 +51,19 @@ const WARNINGS = {
  *                                 `end_date`, `warnings`.
  * @param {string}  props.calendar Calendar name, when known.
  * @param {boolean} props.fresh    True straight after the conversion.
+ * @param {string}  props.quotedPrice  The enquiry's quoted price, formatted
+ *                                     (`£1,250.00`), or '' when there is none.
+ * @param {boolean} props.quoteChanged True when the quote changed after the
+ *                                     booking was made.
  * @return {JSX.Element|null} The panel.
  */
-export default function BookingHandoff( { booking, calendar = '', fresh = false } ) {
+export default function BookingHandoff( {
+	booking,
+	calendar = '',
+	fresh = false,
+	quotedPrice = '',
+	quoteChanged = false,
+} ) {
 	const id = booking ? Number( booking.booking_id ) || 0 : 0;
 
 	if ( ! id ) {
@@ -102,6 +117,27 @@ export default function BookingHandoff( { booking, calendar = '', fresh = false 
 						<li key={ code }>{ WARNINGS[ code ] || code }</li>
 					) ) }
 				</ul>
+			) }
+
+			{ quotedPrice && (
+				<p className="meh-handoff__price">
+					<strong>
+						{ sprintf(
+							/* translators: %s: quoted price, such as £1,250.00. */
+							__( 'Quoted price %s.', 'marthrown-enquiry-hub' ),
+							quotedPrice
+						) }
+					</strong>{ ' ' }
+					{ __( 'Add this in WPBS.', 'marthrown-enquiry-hub' ) }
+					{ quoteChanged && (
+						<span className="meh-quote-changed">
+							{ __(
+								'Quote changed after booking was made',
+								'marthrown-enquiry-hub'
+							) }
+						</span>
+					) }
+				</p>
 			) }
 
 			<p>

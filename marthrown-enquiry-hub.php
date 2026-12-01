@@ -34,7 +34,7 @@ define( 'MEH_INCLUDES_DIR', MEH_PLUGIN_DIR . 'includes/' );
  * is readable before includes/ loads; `Schema::CURRENT_VERSION` is the value the
  * schema manager itself compares against and the two are kept in step.
  */
-define( 'MEH_DB_VERSION', 3 );
+define( 'MEH_DB_VERSION', 4 );
 
 // Prefix applied to FluentCRM records created by the staging copy so they can
 // be identified and removed before go-live.
@@ -186,6 +186,7 @@ function meh_require_includes() {
 		'class-field-mapper.php',
 		'class-history-recorder.php',
 		'class-note-service.php',
+		'class-quoted-price.php',
 		'class-lifecycle.php',
 		'class-duplicate-detector.php',
 		'class-contact-linker.php',

@@ -71,6 +71,13 @@ class EnquiryStore {
 		'duplicated_from_id'      => '%d',
 		'duplicated_to_id'        => '%d',
 		'payload'                 => '%s',
+		// The quoted price (Requirement 25): whole pence, who set it and when,
+		// and whether it changed after the booking was made. Written only by
+		// `QuotedPrice::set()`, never by a create or a correction.
+		'quoted_price_pence'          => '%d',
+		'quoted_price_set_by'         => '%d',
+		'quoted_price_set_at'         => '%s',
+		'quote_changed_after_booking' => '%d',
 	);
 
 	/**
@@ -88,6 +95,8 @@ class EnquiryStore {
 		'booking_id',
 		'duplicated_from_id',
 		'duplicated_to_id',
+		'quoted_price_pence',
+		'quoted_price_set_by',
 	);
 
 	/**
@@ -99,6 +108,7 @@ class EnquiryStore {
 		'created_at',
 		'updated_at',
 		'status_changed_at',
+		'quoted_price_set_at',
 	);
 
 	/**
@@ -156,6 +166,10 @@ class EnquiryStore {
 		'is_test',
 		'booking_id',
 		'payload',
+		'quoted_price_pence',
+		'quoted_price_set_by',
+		'quoted_price_set_at',
+		'quote_changed_after_booking',
 	);
 
 	/**
@@ -886,6 +900,11 @@ class EnquiryStore {
 			'duplicated_from_id'      => self::number( $row, 'duplicated_from_id' ),
 			'duplicated_to_id'        => self::number( $row, 'duplicated_to_id' ),
 			'date_ranges'             => array_values( $ranges ),
+			// Requirement 25: null when there is no quote, never 0.
+			'quoted_price_pence'          => self::number( $row, 'quoted_price_pence' ),
+			'quoted_price_set_by'         => self::number( $row, 'quoted_price_set_by' ),
+			'quoted_price_set_at'         => self::datetime( $row, 'quoted_price_set_at' ),
+			'quote_changed_after_booking' => isset( $row['quote_changed_after_booking'] ) ? (bool) (int) $row['quote_changed_after_booking'] : false,
 		);
 
 		// An empty multi-select reads back as an empty array rather than as a
@@ -1379,6 +1398,54 @@ class EnquiryStore {
 	}
 
 	/**
+	 * The quoted price behind each of a set of bookings (Requirement 25.8).
+	 *
+	 * One query. The same rule as `event_types_by_booking()`: a booking with
+	 * no enquiry is absent from the result, and should two enquiries name the
+	 * same booking, the lower identifier (the one that was converted) wins. An
+	 * enquiry with no quote is still present, with `pence` null, so the caller
+	 * can tell "came from an enquiry, no quote yet" from "no enquiry".
+	 *
+	 * @param int[] $booking_ids WP Booking System booking identifiers.
+	 * @return array<int,array{enquiry_id:int, pence:int|null, changed_after_booking:bool}>
+	 */
+	public static function quotes_by_booking( array $booking_ids ) {
+		global $wpdb;
+
+		$booking_ids = self::identifiers( $booking_ids );
+
+		if ( ! $booking_ids ) {
+			return array();
+		}
+
+		$table        = Schema::table( 'enquiries' );
+		$placeholders = implode( ', ', array_fill( 0, count( $booking_ids ), '%d' ) );
+
+		$sql = "SELECT id, booking_id, quoted_price_pence, quote_changed_after_booking FROM {$table}"
+			. " WHERE booking_id IN ( {$placeholders} ) ORDER BY id ASC";
+
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $booking_ids ), ARRAY_A ); // phpcs:ignore WordPress.DB
+
+		$quotes = array();
+
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$booking = isset( $row['booking_id'] ) ? (int) $row['booking_id'] : 0;
+
+			if ( $booking <= 0 || isset( $quotes[ $booking ] ) ) {
+				continue;
+			}
+
+			$quotes[ $booking ] = array(
+				'enquiry_id'            => (int) $row['id'],
+				'pence'                 => self::number( $row, 'quoted_price_pence' ),
+				'changed_after_booking' => ! empty( $row['quote_changed_after_booking'] ),
+			);
+		}
+
+		return $quotes;
+	}
+
+	/**
 	 * Identifiers of settled enquiries that settled before a given time.
 	 *
 	 * The read behind the auto-closure job. The status list comes from
@@ -1626,7 +1693,7 @@ class EnquiryStore {
 			return Clock::mysql( $value );
 		}
 
-		if ( 'is_test' === $column ) {
+		if ( 'is_test' === $column || 'quote_changed_after_booking' === $column ) {
 			return $value ? 1 : 0;
 		}
 

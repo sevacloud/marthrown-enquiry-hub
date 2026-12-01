@@ -52,6 +52,7 @@ import {
 import { createEnquiry, updateEnquiry, fieldErrors } from '../api';
 import DateRangeInputs from './DateRangeInputs';
 import { anyReversed } from '../dateRange';
+import { parsePrice, priceInputValue } from '../quotedPrice';
 
 /**
  * The nine writable fields, with the labels the form and its error summary use.
@@ -68,6 +69,9 @@ const LABELS = {
 	event_type: __( 'Event type', 'marthrown-enquiry-hub' ),
 	site_exclusivity: __( 'Site exclusivity', 'marthrown-enquiry-hub' ),
 	message: __( 'Message', 'marthrown-enquiry-hub' ),
+	// Staff only (Requirement 25.1): the website form never sends it, and the
+	// server ignores it on the webhook.
+	quoted_price: __( 'Quoted price (£)', 'marthrown-enquiry-hub' ),
 };
 
 /**
@@ -171,6 +175,27 @@ const MESSAGES = {
 		'One of the selected values is not permitted on this site.',
 		'marthrown-enquiry-hub'
 	),
+	// The quoted price (Requirement 25.3), the same words the server uses.
+	quoted_price_format: __(
+		'Enter the quoted price in pounds, using numbers only, such as 1250 or 1250.50.',
+		'marthrown-enquiry-hub'
+	),
+	quoted_price_negative: __(
+		"The quoted price can't be less than zero.",
+		'marthrown-enquiry-hub'
+	),
+	quoted_price_decimals: __(
+		'The quoted price can have no more than two numbers after the decimal point.',
+		'marthrown-enquiry-hub'
+	),
+	quoted_price_too_large: __(
+		'The quoted price must be £999,999.99 or less.',
+		'marthrown-enquiry-hub'
+	),
+	quoted_price_zero: __(
+		'Enter a price above £0, or leave the box empty if there is no quote yet.',
+		'marthrown-enquiry-hub'
+	),
 };
 
 export default function EnquiryForm( { enquiry = null, onSaved, onCancel } ) {
@@ -211,6 +236,18 @@ export default function EnquiryForm( { enquiry = null, onSaved, onCancel } ) {
 		event.preventDefault();
 
 		if ( saving ) {
+			return;
+		}
+
+		// The price is checked here first, so a typing slip is pointed out
+		// before anything is sent. The server checks it again.
+		const price = parsePrice( values.quoted_price );
+
+		if ( ! price.ok ) {
+			setErrors( { quoted_price: price.error } );
+			setFailure(
+				__( 'Some of the details need correcting.', 'marthrown-enquiry-hub' )
+			);
 			return;
 		}
 
@@ -403,6 +440,32 @@ export default function EnquiryForm( { enquiry = null, onSaved, onCancel } ) {
 			/>
 			<FieldError code={ errors.message } />
 
+			{ /* Staff only. `inputMode="decimal"` brings up the number
+			     keyboard with a decimal point on a phone; `type="text"`
+			     rather than `number`, so "1,250.00" can be typed and the
+			     browser never quietly changes what was entered. */ }
+			<TextControl
+				label={ LABELS.quoted_price }
+				value={ values.quoted_price }
+				onChange={ set( 'quoted_price' ) }
+				inputMode="decimal"
+				autoComplete="off"
+				help={ optionalHint(
+					isEdit && enquiry.booking_id
+						? __(
+								'The price you quoted, in pounds, such as 1250 or 1250.50. This enquiry already has a booking: if you change the price, the booking shows the new price with a note that the quote changed.',
+								'marthrown-enquiry-hub'
+						  )
+						: __(
+								'The price you quoted, in pounds, such as 1250 or 1250.50. Leave it empty if there is no quote yet. Only staff see this.',
+								'marthrown-enquiry-hub'
+						  )
+				) }
+				className="meh-form__field meh-form__price"
+				__nextHasNoMarginBottom
+			/>
+			<FieldError code={ errors.quoted_price } />
+
 			<div className="meh-form__actions">
 				<button
 					type="submit"
@@ -486,6 +549,7 @@ function initialValues( enquiry ) {
 		event_type: list( stored.event_type )[ 0 ] || '',
 		site_exclusivity: list( stored.site_exclusivity )[ 0 ] || '',
 		message: text( stored.message ),
+		quoted_price: priceInputValue( stored.quoted_price_pence ),
 	};
 }
 
@@ -563,7 +627,7 @@ function createFields( values ) {
 		date_ranges: submitted( values, 'date_ranges' ),
 	};
 
-	[ 'phone', 'total_guests', 'message', ...TAXONOMIES ].forEach( ( field ) => {
+	[ 'phone', 'total_guests', 'message', 'quoted_price', ...TAXONOMIES ].forEach( ( field ) => {
 		const value = submitted( values, field );
 
 		if ( ! blank( value ) ) {

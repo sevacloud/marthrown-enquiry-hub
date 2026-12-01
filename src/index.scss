@@ -1510,6 +1510,34 @@ $wpbs-booking-colors: #2271b1, #00a32a, #bd8600, #7f54b3, #d63638, #007e94,
 	}
 }
 
+/* The quoted price (Requirement 25). Tabular figures so prices line up down a
+   column. "Quote changed after booking was made" is dark amber on pale amber,
+   8.4:1 (AAA), and in words, so it never relies on its colour. On its own line
+   under the price, so a narrow column or a phone card never squeezes it. */
+.meh-detail__price,
+.meh-booking-price {
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+}
+
+.meh-quote-changed {
+	display: block;
+	width: fit-content;
+	margin-top: 4px;
+	padding: 1px 8px;
+	border: 1px solid #5c3c00;
+	border-radius: 10px;
+	background: #fcf3d7;
+	color: #5c3c00;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.5;
+}
+
+.meh-handoff__price .meh-quote-changed {
+	margin-top: 6px;
+}
+
 /* The step after converting an enquiry: dark text on pale green, 14:1, with a
    solid green bar. The "Open booking in WPBS" button is white on #05554a,
    8.7:1 — darker than the hub's usual primary green (5.5:1) so this one reaches

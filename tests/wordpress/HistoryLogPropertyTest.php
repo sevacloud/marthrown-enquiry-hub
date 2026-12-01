@@ -83,7 +83,8 @@ class HistoryLogPropertyTest extends WP_UnitTestCase {
 	const START = '2025-06-01 09:00:00';
 
 	/**
-	 * The eight recognised entry types (Requirement 11.3).
+	 * The nine recognised entry types (Requirement 11.3; `quoted_price` from
+	 * Requirement 25.5).
 	 *
 	 * Written out rather than read from `HistoryRecorder`, so a type quietly
 	 * dropped from the class is a failure here rather than a silently narrower
@@ -100,6 +101,7 @@ class HistoryLogPropertyTest extends WP_UnitTestCase {
 		'booking_linked',
 		'duplicated',
 		'fields_edited',
+		'quoted_price',
 	);
 
 	/**
@@ -345,7 +347,7 @@ class HistoryLogPropertyTest extends WP_UnitTestCase {
 		$this->assertContains(
 			$entry['entry_type'],
 			self::RECOGNISED_TYPES,
-			'An entry type should be one of the eight recognised types.'
+			'An entry type should be one of the nine recognised types.'
 		);
 
 		// Requirement 11.1: a description of the change, tags removed, the
@@ -465,7 +467,7 @@ class HistoryLogPropertyTest extends WP_UnitTestCase {
 		$this->assertSame(
 			self::RECOGNISED_TYPES,
 			HistoryRecorder::TYPES,
-			'The recorder should recognise exactly the eight entry types.'
+			'The recorder should recognise exactly the nine entry types.'
 		);
 	}
 

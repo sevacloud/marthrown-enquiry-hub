@@ -428,3 +428,159 @@ describe( 'EnquiryForm date ranges stay the right way round (Requirement 3.20)',
 		} );
 	} );
 } );
+
+describe( 'EnquiryForm quoted price (Requirement 25)', () => {
+	const STORED = {
+		id: 21,
+		first_name: 'Grace',
+		last_name: 'Hopper',
+		email: 'grace@example.com',
+		date_ranges: [ { start: '2026-06-01', end: '2026-06-01' } ],
+		quoted_price_pence: 125000,
+	};
+
+	it( 'offers an optional price field that brings up the number keyboard on a phone', () => {
+		render( <EnquiryForm /> );
+
+		const field = screen.getByLabelText( 'Quoted price (£)' );
+
+		expect( field.required ).toBe( false );
+		expect( field.getAttribute( 'inputmode' ) ).toBe( 'decimal' );
+		expect( field.getAttribute( 'type' ) ).toBe( 'text' );
+		expect( helpFor( field ) ).toMatch( /^Optional\./ );
+	} );
+
+	it( 'sends the price on create when one is typed, and leaves it out when blank', async () => {
+		const sent = [];
+
+		apiFetch.mockImplementation(
+			respondWith( {
+				'POST enquiries': ( options ) => {
+					sent.push( options.data );
+					return { id: 7 };
+				},
+			} )
+		);
+
+		const { unmount } = render( <EnquiryForm /> );
+
+		fillRequired();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Create enquiry' } ) );
+
+		await waitFor( () => expect( sent ).toHaveLength( 1 ) );
+		expect( sent[ 0 ] ).not.toHaveProperty( 'quoted_price' );
+
+		unmount();
+		render( <EnquiryForm /> );
+
+		fillRequired();
+		fireEvent.change( screen.getByLabelText( 'Quoted price (£)' ), {
+			target: { value: '£1,250.00' },
+		} );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Create enquiry' } ) );
+
+		await waitFor( () => expect( sent ).toHaveLength( 2 ) );
+		expect( sent[ 1 ].quoted_price ).toBe( '£1,250.00' );
+	} );
+
+	it( 'points out a bad price before sending anything', () => {
+		render( <EnquiryForm /> );
+
+		fillRequired();
+
+		[
+			[ '-5', "The quoted price can't be less than zero." ],
+			[ '12.345', 'The quoted price can have no more than two numbers after the decimal point.' ],
+			[ 'abc', 'Enter the quoted price in pounds, using numbers only, such as 1250 or 1250.50.' ],
+			[ '5000000', 'The quoted price must be £999,999.99 or less.' ],
+		].forEach( ( [ typed, words ] ) => {
+			fireEvent.change( screen.getByLabelText( 'Quoted price (£)' ), {
+				target: { value: typed },
+			} );
+			fireEvent.click( screen.getByRole( 'button', { name: 'Create enquiry' } ) );
+
+			expect( screen.getByText( words ) ).toBeTruthy();
+		} );
+
+		expect( apiFetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'opens on the stored price, and sends an empty value when it is cleared', async () => {
+		const sent = [];
+
+		apiFetch.mockImplementation(
+			respondWith( {
+				'PATCH enquiries/21': ( options ) => {
+					sent.push( options.data );
+					return { id: 21, changed: {} };
+				},
+			} )
+		);
+
+		render( <EnquiryForm enquiry={ STORED } /> );
+
+		const field = screen.getByLabelText( 'Quoted price (£)' );
+
+		expect( field.value ).toBe( '1250.00' );
+
+		fireEvent.change( field, { target: { value: '' } } );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
+
+		await waitFor( () => expect( sent ).toHaveLength( 1 ) );
+		expect( sent[ 0 ] ).toEqual( { quoted_price: '' } );
+	} );
+
+	it( 'leaves the price out of an edit that does not touch it', async () => {
+		const sent = [];
+
+		apiFetch.mockImplementation(
+			respondWith( {
+				'PATCH enquiries/21': ( options ) => {
+					sent.push( options.data );
+					return { id: 21, changed: {} };
+				},
+			} )
+		);
+
+		render( <EnquiryForm enquiry={ STORED } /> );
+
+		fireEvent.change( screen.getByLabelText( 'First name' ), {
+			target: { value: 'Amazing Grace' },
+		} );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
+
+		await waitFor( () => expect( sent ).toHaveLength( 1 ) );
+		expect( Object.keys( sent[ 0 ] ) ).toEqual( [ 'first_name' ] );
+	} );
+
+	it( 'says what happens to the booking when the enquiry already has one', () => {
+		render( <EnquiryForm enquiry={ { ...STORED, booking_id: 5012 } } /> );
+
+		expect( helpFor( screen.getByLabelText( 'Quoted price (£)' ) ) ).toContain(
+			'the booking shows the new price with a note that the quote changed'
+		);
+	} );
+
+	it( 'shows the server\'s refusal against the price field', async () => {
+		apiFetch.mockImplementation(
+			respondWith( {
+				'POST enquiries': () => {
+					throw validationFailure( { quoted_price: 'quoted_price_too_large' } );
+				},
+			} )
+		);
+
+		render( <EnquiryForm /> );
+
+		fillRequired();
+		fireEvent.change( screen.getByLabelText( 'Quoted price (£)' ), {
+			target: { value: '1250' },
+		} );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Create enquiry' } ) );
+
+		await waitFor( () =>
+			expect( screen.getByText( 'The quoted price must be £999,999.99 or less.' ) ).toBeTruthy()
+		);
+	} );
+} );
+

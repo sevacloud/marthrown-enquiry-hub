@@ -46,7 +46,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class HistoryRecorder {
 
 	/**
-	 * The eight recognised entry types (Requirement 11.3).
+	 * The nine recognised entry types (Requirement 11.3; `quoted_price` added
+	 * by Requirement 25.5).
 	 */
 	const TYPES = array(
 		'created',
@@ -57,6 +58,7 @@ class HistoryRecorder {
 		'booking_linked',
 		'duplicated',
 		'fields_edited',
+		'quoted_price',
 	);
 
 	/**

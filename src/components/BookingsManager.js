@@ -85,6 +85,12 @@ const COLUMNS = [
 		label: __( 'Stay length', 'marthrown-enquiry-hub' ),
 	},
 	{ key: 'status', label: __( 'Status', 'marthrown-enquiry-hub' ) },
+	// From the enquiry the booking was made from, read on every load rather
+	// than copied (Requirement 25.8). Empty for a booking made in WPBS.
+	{
+		key: 'quoted_price',
+		label: __( 'Quoted price', 'marthrown-enquiry-hub' ),
+	},
 	{ key: 'actions', label: '' },
 ];
 
@@ -415,6 +421,45 @@ export default function BookingsManager( { onUnacknowledged } = {} ) {
 }
 
 /**
+ * A booking's quoted price, from the enquiry it was made from
+ * (Requirement 25.8): the price, a note when the quote changed after the
+ * booking was made, or a dash with a spoken "No quoted price" — a booking made
+ * straight in WPBS has none, and never shows £0.00.
+ *
+ * @param {Object} props
+ * @param {Object} props.row Listed booking.
+ * @return {JSX.Element} Cell content.
+ */
+export function BookingQuote( { row } ) {
+	const price = row && row.quoted_price ? String( row.quoted_price ) : '';
+
+	if ( '' === price ) {
+		return (
+			<>
+				<span aria-hidden="true">—</span>
+				<span className="meh-sr-only">
+					{ __( 'No quoted price', 'marthrown-enquiry-hub' ) }
+				</span>
+			</>
+		);
+	}
+
+	return (
+		<>
+			<span className="meh-booking-price">{ price }</span>
+			{ !! row.quote_changed_after_booking && (
+				<span className="meh-quote-changed">
+					{ __(
+						'Quote changed after booking was made',
+						'marthrown-enquiry-hub'
+					) }
+				</span>
+			) }
+		</>
+	);
+}
+
+/**
  * One cell of the bookings list, by column key.
  *
  * @param {Object} row         Listed booking.
@@ -459,6 +504,9 @@ function renderBookingCell(
 
 		case 'status':
 			return <StatusPill status={ row.status } />;
+
+		case 'quoted_price':
+			return <BookingQuote row={ row } />;
 
 		case 'actions':
 			return (

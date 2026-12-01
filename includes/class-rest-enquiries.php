@@ -296,7 +296,7 @@ class RestEnquiries {
 				'methods'             => 'POST',
 				'callback'            => array( __CLASS__, 'create_enquiry' ),
 				'permission_callback' => array( Auth::class, 'rest_permission' ),
-				'args'                => self::create_args(),
+				'args'                => array_merge( self::create_args(), self::price_args() ),
 			)
 		);
 
@@ -806,6 +806,13 @@ class RestEnquiries {
 		$actor       = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
 
 		$submitted = self::submitted_fields( $request );
+		$price     = self::submitted_price( $request );
+
+		// A refused price stops the creation before anything is stored, and
+		// is reported with any other field that also needs correcting.
+		if ( null !== $price && empty( $price['ok'] ) ) {
+			return self::price_error( $price, $submitted, Validator::MODE_FULL );
+		}
 
 		$result = EnquiryCreator::create(
 			$submitted,
@@ -819,7 +826,25 @@ class RestEnquiries {
 			return self::creation_error( (array) $result, $submitted );
 		}
 
-		$id      = (int) $result['enquiry_id'];
+		$id = (int) $result['enquiry_id'];
+
+		// Set after the enquiry exists, so the trail reads "created" and then
+		// "Quoted price set to …" (Requirement 25.5). A failure here leaves
+		// the enquiry created and is logged; staff can add the price again.
+		if ( null !== $price && null !== $price['pence'] ) {
+			$set = QuotedPrice::set( $id, $price['pence'], $actor );
+
+			if ( is_wp_error( $set ) ) {
+				Log::write(
+					'enquiries: quoted price not stored on create',
+					array(
+						'enquiry_id' => $id,
+						'error'      => $set->get_error_message(),
+					)
+				);
+			}
+		}
+
 		$enquiry = EnquiryStore::find( $id );
 
 		if ( ! is_array( $enquiry ) ) {
@@ -973,7 +998,100 @@ class RestEnquiries {
 	 * @return array<string,array>
 	 */
 	protected static function edit_args() {
-		return array_merge( self::single_args(), self::create_args() );
+		return array_merge( self::single_args(), self::create_args(), self::price_args() );
+	}
+
+	/**
+	 * The quoted price, accepted on the create and edit routes only
+	 * (Requirement 25.1).
+	 *
+	 * Declared apart from `create_args()` on purpose: those are the fields
+	 * `EnquiryCreator` and `EnquiryEditor` take, the same fields the intake
+	 * webhook sends, and the price is none of them. It is read here, parsed by
+	 * `QuotedPrice::parse()` and set after the create or edit succeeds, so the
+	 * webhook path has no way to reach it. No `type` is declared, so core
+	 * neither coerces nor refuses it before the parser gives its own
+	 * plain-English answer.
+	 *
+	 * @return array<string,array>
+	 */
+	protected static function price_args() {
+		return array(
+			QuotedPrice::FIELD => array(
+				'description'       => 'The price quoted, in pounds, such as 1250 or 1250.50. Empty clears it. Staff only; never accepted from the website form.',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_price' ),
+			),
+		);
+	}
+
+	/**
+	 * Sanitise a submitted quoted price without deciding whether it is valid.
+	 *
+	 * Text is stripped of tags and trimmed and a number passes through, so
+	 * `QuotedPrice::parse()` still gives the plain-English answer. Anything
+	 * else (a list, an object) becomes text the parser refuses, rather than
+	 * an empty value it would read as "clear the price".
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return string|int|float|null
+	 */
+	public static function sanitize_price( $value ) {
+		if ( null === $value || is_int( $value ) || is_float( $value ) ) {
+			return $value;
+		}
+
+		if ( is_string( $value ) ) {
+			return sanitize_text_field( $value );
+		}
+
+		return 'not a price';
+	}
+
+	/**
+	 * The submitted quoted price, parsed, or null when the request did not
+	 * carry one (so the stored price is left alone).
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{ok:bool, pence:int|null, error:string}|null
+	 */
+	protected static function submitted_price( $request ) {
+		if ( ! $request instanceof \WP_REST_Request || ! $request->has_param( QuotedPrice::FIELD ) ) {
+			return null;
+		}
+
+		return QuotedPrice::parse( $request->get_param( QuotedPrice::FIELD ) );
+	}
+
+	/**
+	 * A 400 naming a refused quoted price together with any other field the
+	 * submission got wrong, so one answer reports every problem and nothing is
+	 * written (Requirements 25.3, 19.5).
+	 *
+	 * @param array  $price     Refused parse.
+	 * @param array  $submitted The other submitted fields.
+	 * @param string $mode      Validator mode for the other fields.
+	 * @return \WP_Error
+	 */
+	protected static function price_error( array $price, array $submitted, $mode ) {
+		$checked = array() === $submitted && Validator::MODE_PARTIAL === $mode
+			? array( 'errors' => array() )
+			: Validator::validate( $submitted, Validator::PROFILE_MANUAL, $mode );
+
+		$errors   = isset( $checked['errors'] ) ? (array) $checked['errors'] : array();
+		$messages = Validator::messages( $errors, $submitted );
+
+		$errors[ QuotedPrice::FIELD ]   = (string) $price['error'];
+		$messages[ QuotedPrice::FIELD ] = QuotedPrice::message( $price['error'] );
+
+		return new \WP_Error(
+			self::INVALID_CODE,
+			__( 'Some of the enquiry details need correcting.', 'marthrown-enquiry-hub' ),
+			array(
+				'status'   => 400,
+				'errors'   => $errors,
+				'messages' => $messages,
+			)
+		);
 	}
 
 	/**
@@ -1017,15 +1135,52 @@ class RestEnquiries {
 		$actor = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
 
 		$submitted = self::submitted_fields( $request );
-		$applied   = EnquiryEditor::apply( $id, $submitted, $actor );
+		$price     = self::submitted_price( $request );
 
-		if ( is_wp_error( $applied ) ) {
-			return self::edit_error( $applied, $submitted );
+		// Requirement 25.3. A closed or unknown enquiry still answers 409 or
+		// 404 first, as every edit does; then a refused price is a 400 naming
+		// it with any other failing field, and nothing at all is written.
+		if ( null !== $price && empty( $price['ok'] ) ) {
+			$guarded = self::guard_writable( $id );
+
+			if ( is_wp_error( $guarded ) ) {
+				return $guarded;
+			}
+
+			return self::price_error( $price, $submitted, Validator::MODE_PARTIAL );
 		}
 
-		$applied = (array) $applied;
-		$changed = isset( $applied['changed'] ) ? (array) $applied['changed'] : array();
-		$state   = isset( $applied['crm_sync_state'] ) ? (string) $applied['crm_sync_state'] : '';
+		$changed = array();
+		$state   = '';
+
+		// A request carrying only the price has no correction to apply; the
+		// price's own write runs the same closed-enquiry guard.
+		if ( array() !== $submitted || null === $price ) {
+			$applied = EnquiryEditor::apply( $id, $submitted, $actor );
+
+			if ( is_wp_error( $applied ) ) {
+				return self::edit_error( $applied, $submitted );
+			}
+
+			$applied = (array) $applied;
+			$changed = isset( $applied['changed'] ) ? (array) $applied['changed'] : array();
+			$state   = isset( $applied['crm_sync_state'] ) ? (string) $applied['crm_sync_state'] : '';
+		}
+
+		if ( null !== $price ) {
+			$set = QuotedPrice::set( $id, $price['pence'], $actor );
+
+			if ( is_wp_error( $set ) ) {
+				return $set;
+			}
+
+			if ( ! empty( $set['changed'] ) ) {
+				$changed[ QuotedPrice::FIELD ] = array(
+					'from' => QuotedPrice::format( $set['from'] ),
+					'to'   => QuotedPrice::format( $set['to'] ),
+				);
+			}
+		}
 
 		return self::respond_with_enquiry(
 			$id,
@@ -2038,7 +2193,7 @@ class RestEnquiries {
 	protected static function present( array $enquiry ) {
 		unset( $enquiry['payload'] );
 
-		return $enquiry;
+		return QuotedPrice::present( $enquiry );
 	}
 
 	/**
@@ -2065,6 +2220,8 @@ class RestEnquiries {
 	 * @return array
 	 */
 	protected static function present_single( array $enquiry ) {
+		$enquiry = QuotedPrice::present( $enquiry );
+
 		$id    = isset( $enquiry['id'] ) ? (int) $enquiry['id'] : 0;
 		$email = isset( $enquiry['email'] ) ? (string) $enquiry['email'] : '';
 
